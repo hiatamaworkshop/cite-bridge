@@ -3,13 +3,15 @@
 Japanese original: [README.md](README.md). This English version is a translation; the Japanese version is authoritative, and where the two differ, follow it.
 
 These files let an implementation other than cite-bridge (a tool that reads published packages, for example) check that it conforms to [SPEC.md](../SPEC.md).
-Both are JSON and language-neutral. SPEC.md is authoritative; what is here is a machine-readable copy of the same content, and an end-to-end example.
+All are JSON and language-neutral. SPEC.md is authoritative; what is here is a machine-readable copy of the same content, and end-to-end examples.
 
 | File | Contents |
 |---|---|
 | `vectors.json` | Examples of inputs and values from SPEC.md §4 (fingerprints) and §12.2 (package ID, `verbatim_sha256`). The list of the 29 whitespace characters |
-| `publication.example.json` | One example of a published package (`cite-bridge-publication/1`), written by `publish` from a small set of files |
-| `make_examples.py` | Rebuilds the two files above (`python spec/make_examples.py`). Run it when an example in SPEC.md changes and when the form of a published package changes |
+| `publication.example.json` | The minimal example of a published package (`cite-bridge-publication/1`): one ordinary verbatim excerpt and one `human` approval, written by `publish` from a small set of files |
+| `publication.boundaries.example.json` | Boundary example (`names = "show"`): an excerpt with the verbatim text withheld, absence excerpts (searched terms and hits), an alternate location, a pointer citation, and a breakdown that counts a model's approval |
+| `publication.hidden.example.json` | Boundary example (`names = "hide"`): the `by` of each record is null and the name in a writer entry is replaced by its kind. `names` is a setting of the whole package, so this is a separate package from the one above |
+| `make_examples.py` | Rebuilds the four files above (`python spec/make_examples.py`). Run it when an example in SPEC.md changes and when the form of a published package changes. The dates in the package examples become the day it is run, so the IDs change too |
 
 ## What another implementation checks
 
@@ -30,4 +32,17 @@ Both are JSON and language-neutral. SPEC.md is authoritative; what is here is a 
 
 This example does not attach the source files (`source/`). Every `included` in `publication.files` is false, and only the fingerprints remain.
 
-The cite-bridge tests (`tests/test_vectors.py`) check that these two files are the same as the examples in SPEC.md, and that the items above pass with calculations that follow the text of SPEC alone.
+`publication.boundaries.example.json` and `publication.hidden.example.json`:
+
+Every item for `publication.example.json` above applies. In addition, these pass the following boundaries (SPEC §12.1, §12.3 to §12.5).
+
+- The excerpt with its verbatim text withheld (`doe2020#e1`) has a null `verbatim` and has `verbatim_sha256`. `verbatim_fingerprint` and `summary_fingerprint` are built from strings that contain the verbatim text, so they cannot be recomputed from the package alone.
+  The same holds for the `evidence_fingerprint` of the citation that rests on it (`c001`). For the values that cannot be recomputed, check only that they match the fingerprint in the records (the last item above). Check the verbatim text by whether the `verbatim_sha256` of a string the reader copied from the source matches.
+  The `verbatim_published` of source `doe2020` is false, and that of `yamada2002` (a source with no excerpts, cited by a pointer citation) is true.
+- An absence excerpt (`doe2020#e4`, `doe2020#e5`) has a null `verbatim` and `verbatim_sha256`, and holds its searched terms in `searched_terms`. `verbatim_fingerprint` and `summary_fingerprint` can be recomputed from the searched terms (SPEC §4).
+  `e5` has a hit among its searched terms and carries `derived.hits`. `e4`, which has no hit, has an empty string.
+- A pointer citation (`c002`) has an empty `excerpts`, an empty-string `evidence_fingerprint`, and the bibliography key in `source`. No approval record is listed for it.
+- In the example with `approval.count_model` true, the approval (`reviewer`) is a `model` whose `family` is `other`, and `counted` under `approvals` in `decided_by` counts `model:other` (a different family from the writer `test`, whose family is `acme`).
+- In the `names = "hide"` example, every `by` in the records is null, `family` and `kind` remain, the leading name in a writer entry (`written_by`) is replaced by its kind (`model:acme`) and the date after it remains. `people` is empty, and every `included` in `publication.files` is false.
+
+The cite-bridge tests (`tests/test_vectors.py`) check that `vectors.json` is the same as the examples in SPEC.md, and that the items above pass with calculations that follow the text of SPEC alone.

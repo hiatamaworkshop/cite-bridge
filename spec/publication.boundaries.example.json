@@ -1,0 +1,318 @@
+{
+ "format": "cite-bridge-publication/1",
+ "id": "sha256-7f5ec7b822cb2dd9ed021533e8062ac57bc0fd8f693e08c083c62d56cb80cac0",
+ "spec": {
+  "fingerprint": "sha1-8",
+  "identity": "sha256-jcs"
+ },
+ "tool": {
+  "name": "cite-bridge",
+  "version": "0.10.0",
+  "sha256": "b248ff36372dd5c464aa6a99038ba233e8d27af547b7a93cc7c5565fe6b1f086",
+  "commit": null,
+  "dirty": false
+ },
+ "vocabulary": {
+  "strength": {
+   "観察": "observation",
+   "示唆": "suggestion",
+   "主張": "claim",
+   "一般化": "generalization",
+   "条件付き": "conditional"
+  },
+  "diff": {
+   "一致": "identical",
+   "言い換え": "paraphrase",
+   "限定つき一般化": "qualified_generalization",
+   "外挿": "extrapolation"
+  },
+  "kind": {
+   "指示": "pointer",
+   "主張": "claim"
+  },
+  "evidence_kind": {
+   "文": "text",
+   "表": "table",
+   "グラフ": "chart",
+   "図": "figure"
+  },
+  "result": {
+   "一致": "match",
+   "違う": "differs"
+  }
+ },
+ "content": {
+  "manuscript": {
+   "title": "本文",
+   "file": {
+    "path": "manuscript.md",
+    "sha256": "9216401be9d12d92f10f91888dbabb2f32cd7f958073b96ef5525beccea810d6"
+   }
+  },
+  "sources": [
+   {
+    "key": "doe2020",
+    "entry": "Doe, J. (2020). A study of things. *Journal of Things*, 1(1), 1–3. https://doi.org/10.9999/JT.2020.001",
+    "doi": "10.9999/jt.2020.001",
+    "url": null,
+    "accessed": null,
+    "retrieved": null,
+    "grade": "PDF所持（抽出あり）",
+    "file": null,
+    "verbatim_published": false
+   },
+   {
+    "key": "yamada2002",
+    "entry": "山田太郎. (2002). 音声の研究. *音声誌*, 1(1), 1–1.",
+    "doi": null,
+    "url": null,
+    "accessed": null,
+    "retrieved": null,
+    "grade": "PDF所持（抽出あり）",
+    "file": null,
+    "verbatim_published": true
+   }
+  ],
+  "excerpts": [
+   {
+    "id": "doe2020#e1",
+    "verbatim": null,
+    "verbatim_fingerprint": "89689c89",
+    "verbatim_sha256": "1993625bdb1f3ef9d13e5828f9a57e8bce0b9844ace3a9b6e1e1ae2adcc516d6",
+    "searched_terms": "",
+    "strength": "観察",
+    "summary": "平均12秒で課題を終えた。",
+    "not_said": "雑音の中では測っていない。",
+    "secondary_source": "",
+    "translation": "",
+    "alternate_location": "訳書 p.5",
+    "evidence_kind": "文",
+    "written_by": "test",
+    "summary_fingerprint": "f07c7f0b",
+    "derived": {
+     "match": "一致",
+     "location": "p.2（PDF 2頁目） / §3 Results",
+     "section_kind": "結果",
+     "human_check": "",
+     "hits": ""
+    }
+   },
+   {
+    "id": "doe2020#e4",
+    "verbatim": null,
+    "verbatim_fingerprint": "cccd5b7a",
+    "verbatim_sha256": null,
+    "searched_terms": "latency、遅延、レイテンシ",
+    "strength": "",
+    "summary": "応答の遅延には触れていない。",
+    "not_said": "",
+    "secondary_source": "",
+    "translation": "",
+    "alternate_location": "",
+    "evidence_kind": "文",
+    "written_by": "test",
+    "summary_fingerprint": "c51593ef",
+    "derived": {
+     "match": "当たりなし",
+     "location": "",
+     "section_kind": "",
+     "human_check": "",
+     "hits": ""
+    }
+   },
+   {
+    "id": "doe2020#e5",
+    "verbatim": null,
+    "verbatim_fingerprint": "416db2aa",
+    "verbatim_sha256": null,
+    "searched_terms": "noise、雑音",
+    "strength": "",
+    "summary": "応答の遅延には触れていない。",
+    "not_said": "",
+    "secondary_source": "",
+    "translation": "",
+    "alternate_location": "",
+    "evidence_kind": "文",
+    "written_by": "test",
+    "summary_fingerprint": "106cc165",
+    "derived": {
+     "match": "当たりあり（noise 1）",
+     "location": "",
+     "section_kind": "",
+     "human_check": "探した語に当たりがある",
+     "hits": "noise：p.3（PDF 3頁目） / §4 Discussion"
+    }
+   }
+  ],
+  "citations": [
+   {
+    "id": "c001",
+    "kind": "主張",
+    "sentence": "Doe らの実験では、参加者は \"completed the task in 12 seconds on average\" であった（Doe, 2020）。",
+    "sentence_fingerprint": "e4009397",
+    "excerpts": [
+     "doe2020#e1",
+     "doe2020#e4",
+     "doe2020#e5"
+    ],
+    "source": "",
+    "reason": "試験",
+    "interpretation": "",
+    "human_reading": "",
+    "human_reading_by": "",
+    "diff": "一致",
+    "not_quotes": "",
+    "written_by": "test",
+    "evidence_fingerprint": "5d2a5395",
+    "section": "2.1 先行研究"
+   },
+   {
+    "id": "c002",
+    "kind": "指示",
+    "sentence": "Yamada らの研究もある（山田, 2002）。",
+    "sentence_fingerprint": "8eb1c7e8",
+    "excerpts": [],
+    "source": "yamada2002",
+    "reason": "",
+    "interpretation": "",
+    "human_reading": "",
+    "human_reading_by": "",
+    "diff": "",
+    "not_quotes": "",
+    "written_by": "",
+    "evidence_fingerprint": "",
+    "section": "2.1 先行研究"
+   }
+  ]
+ },
+ "records": {
+  "approvals": [
+   {
+    "citation": "c001",
+    "by": "reviewer",
+    "kind": "model",
+    "family": "other",
+    "date": "2026-12-07",
+    "note": "別の系統の model の確認",
+    "sentence_fingerprint": "e4009397",
+    "evidence_fingerprint": "5d2a5395"
+   }
+  ],
+  "summary_checks": [
+   {
+    "excerpt": "doe2020#e1",
+    "by": "tester",
+    "kind": "human",
+    "family": null,
+    "date": "2026-12-07",
+    "summary_fingerprint": "f07c7f0b"
+   },
+   {
+    "excerpt": "doe2020#e4",
+    "by": "tester",
+    "kind": "human",
+    "family": null,
+    "date": "2026-12-07",
+    "summary_fingerprint": "c51593ef"
+   },
+   {
+    "excerpt": "doe2020#e5",
+    "by": "tester",
+    "kind": "human",
+    "family": null,
+    "date": "2026-12-07",
+    "summary_fingerprint": "106cc165"
+   }
+  ],
+  "source_checks": [
+   {
+    "excerpt": "doe2020#e1",
+    "by": "tester",
+    "kind": "human",
+    "family": null,
+    "date": "2026-12-07",
+    "result": "一致",
+    "page": "",
+    "note": null,
+    "verbatim_fingerprint": "89689c89"
+   },
+   {
+    "excerpt": "doe2020#e4",
+    "by": "tester",
+    "kind": "human",
+    "family": null,
+    "date": "2026-12-07",
+    "result": "一致",
+    "page": "",
+    "note": null,
+    "verbatim_fingerprint": "cccd5b7a"
+   },
+   {
+    "excerpt": "doe2020#e5",
+    "by": "tester",
+    "kind": "human",
+    "family": null,
+    "date": "2026-12-07",
+    "result": "一致",
+    "page": "",
+    "note": null,
+    "verbatim_fingerprint": "416db2aa"
+   }
+  ],
+  "decided_by": {
+   "approvals": {
+    "counted": {
+     "model:other": 1
+    },
+    "uncounted": {}
+   },
+   "source_checks": {
+    "counted": {
+     "human": 3
+    },
+    "uncounted": {}
+   },
+   "summary_checks": {
+    "counted": {
+     "human": 3
+    },
+    "uncounted": {}
+   }
+  },
+  "coverage": {
+   "spans": 2,
+   "in_marked_sentences": 2,
+   "unmarked": 0,
+   "parens": 2,
+   "excluded": 0
+  },
+  "classifier": null
+ },
+ "publication": {
+  "published_by": "Example Lab",
+  "published_at": "2026-12-07T13:16:25Z",
+  "license": "CC-BY-4.0",
+  "reference": "https://doi.org/10.9999/example.paper",
+  "checkpoint": "2026-12-07T13:16:24Z",
+  "replaces": null,
+  "people": {},
+  "files": {
+   "source/bridge/citations.md": {
+    "sha256": "d1d538fb94418fd858b5b662f8f53e795507ca4b4d3b4791a5a98304e9861255",
+    "included": false
+   },
+   "source/bridge/bridge.toml": {
+    "sha256": "95a1413c575add893670740ed9cfe627262bfa3bc6d21332989ce624d6815853",
+    "included": false
+   },
+   "source/bridge/excerpts/doe2020.md": {
+    "sha256": "68c80c5e04cc6e77393aa3701547abae8a509ed351109fcc631cc1a23ed12017",
+    "included": false
+   },
+   "source/bridge/checkpoints/20261207T131624Z.json": {
+    "sha256": "3fc1a687ec2c65d8d3a575fca164d3b1a1107669aeea32ae258b815519690e50",
+    "included": false
+   }
+  }
+ }
+}
