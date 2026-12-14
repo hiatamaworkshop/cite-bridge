@@ -135,6 +135,8 @@ Rules for delegating.
   On each citation's card a person enters hold, approve or return with a reason, and a mark that the summary was checked. Input is kept temporarily in the browser and finally saved as a decisions file (JSON).
   The HTML writes nothing. When the decisions file is passed to apply, it compares the fingerprints at the time the HTML was made (sentence, evidence, summary) with the current ones,
   and writes only those that match, with the same functions as approve and confirm. Those that do not match are reported and not written (this prevents approving what was not seen).
+- Saving alone records nothing. When the Downloads folder holds a decisions file for this manuscript that is newer than the last one applied,
+  check marks it as pending (check --strict and checkpoint stop). Move a file you do not mean to apply out of that folder, or delete it.
 - A decisions file is written out with all decisions each time it is saved, so applying an old file later rolls decisions back. apply records the applied files
   in applied.json and refuses the same file and files saved before the last applied one (only on purpose, with --allow-older).
 - With an approvers list (approvers), approvals, returns, summary checks and decisions files can be written only under names in the list. The approval HTML lets you choose from the list.

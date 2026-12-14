@@ -306,6 +306,7 @@ fingerprint and evidence: the sentence and evidence fingerprints when the HTML w
 - confirms can point to any excerpt, not only the evidence of citations, including excerpts used by no citation (the approval HTML's 「引用に使われていない抜き書き」, excerpts not used by any citation).
 - A return and a rejection require a note.
 - apply writes only entries whose fingerprints at the time the HTML was made match the current ones (others are skipped with the reason).
+- check marks it as pending when the Downloads folder holds a decisions file for this manuscript whose `saved` is newer than that of the last one applied.
 - `by` must be in the approvers list. A name not in the list is refused.
 - `source_checks` (optional) are records of checks against the original (§2.1). Only those whose fingerprint matches the current verbatim fingerprint are written, under the name in `by`. Others are not written, and the reason is given.
   When the result is `違う`, the note must hold the characters of the original.

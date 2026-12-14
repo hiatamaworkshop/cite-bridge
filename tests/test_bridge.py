@@ -5,6 +5,7 @@
 """
 import json
 import os
+import site
 import shutil
 import subprocess
 import sys
@@ -136,6 +137,9 @@ class BridgeTest(unittest.TestCase):
         """git の hook から呼ばれると、GIT_DIR などが環境に入っている。試験の git が呼び出し元のリポジトリを触らないよう、外す。"""
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env["PYTHONIOENCODING"] = "utf-8"
+        # check はホームの Downloads を見る（C71）。実際のフォルダを読まないよう、ホームを無いフォルダにする
+        env["PYTHONUSERBASE"] = site.getuserbase()  # 利用者ごとに入れたパッケージは、ホームを替えても使う
+        env["HOME"] = env["USERPROFILE"] = str(Path(tempfile.gettempdir()) / "cite-bridge-test-no-home")
         return env
 
     def run_bridge(self, *args):
@@ -199,6 +203,43 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(self.run_bridge("check", "--strict")[0], 1)
         self.write("manuscript.md", "参加者は課題を終えた（Doe, 2020）〔c001〕。\n")
         self.assertNotIn(note, self.run_bridge("check")[1])
+
+    def test_unapplied_decisions_file_is_note(self):
+        home = self.dir / "home"
+        env = {**self.clean_env(), "HOME": str(home), "USERPROFILE": str(home)}
+
+        def check(*args):
+            r = subprocess.run([sys.executable, "-X", "utf8", str(BRIDGE), "check", *args], cwd=self.dir,
+                               capture_output=True, text=True, encoding="utf-8", env=env)
+            return r.returncode, r.stdout + r.stderr
+
+        def decisions(name, saved, manuscript="manuscript.md"):
+            (home / "Downloads" / name).write_text(json.dumps(
+                {"format": "cite-bridge-decisions/1", "manuscript": manuscript, "by": "test", "saved": saved,
+                 "decisions": []}), encoding="utf-8")
+
+        note = "適用していない判断ファイルがある"
+        self.run_bridge("derive")
+        self.assertNotIn(note, check()[1])  # ダウンロードのフォルダが無い
+        (home / "Downloads").mkdir(parents=True)
+        for name, text in (("decisions_broken.json", "{"), ("decisions_list.json", "[1]")):
+            (home / "Downloads" / name).write_text(text, encoding="utf-8")
+        decisions("decisions_other.json", "2026-01-02T00:00:00", manuscript="other.md")
+        code, out = check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(note, out)
+        decisions("decisions_a (1).json", "2026-01-02T00:00:00")
+        code, out = check()
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"{note}（ダウンロードのフォルダの decisions_a (1).json、保存 2026-01-02T00:00:00）", out)
+        self.assertEqual(check("--strict")[0], 1)
+        code, out = self.run_bridge("apply", "--latest", "--from", str(home / "Downloads"))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(note, check()[1])  # 適用した後
+        decisions("decisions_old.json", "2026-01-01T00:00:00")  # 適用したものより前の保存
+        self.assertNotIn(note, check()[1])
+        decisions("decisions_new.json", "2026-01-03T00:00:00")
+        self.assertIn("decisions_new.json", check()[1])
 
     def test_japanese_small_kana_and_spacing(self):
         self.write("bridge/excerpts/yamada2002.md", "# yamada2002\n\n## e1\n逐語: 音声は状態理解の容易性に関してはもともと不利なメディアということになる．\n"

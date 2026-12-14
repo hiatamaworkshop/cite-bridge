@@ -12,7 +12,10 @@ from .propose import apply_candidate
 
 
 def _latest_decisions(folder, manuscript):
-    """folder の判断ファイルのうち、この原稿の、保存が最も新しいもの。"""
+    """folder の判断ファイルのうち、この原稿の、保存が最も新しいものを (Path, 保存の時刻) で返す。無ければ None。
+
+    check も使うので、読めないファイルや形の違う JSON は飛ばす（落ちない）。
+    """
     import json
     best = None
     for f in Path(folder).glob("decisions_*.json"):
@@ -20,10 +23,31 @@ def _latest_decisions(folder, manuscript):
             d = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if d.get("format") == "cite-bridge-decisions/1" and d.get("manuscript") == manuscript:
-            if best is None or d.get("saved", "") > best[1]:
-                best = (f, d.get("saved", ""))
-    return best[0] if best else None
+        if isinstance(d, dict) and d.get("format") == "cite-bridge-decisions/1" and d.get("manuscript") == manuscript:
+            saved = str(d.get("saved") or "")
+            if best is None or saved > best[1]:
+                best = (f, saved)
+    return best
+
+
+def _downloads():
+    return Path.home() / "Downloads"
+
+
+def unapplied_decisions(manuscript):
+    """ダウンロードのフォルダにあり、まだ適用していない判断ファイルを (Path, 保存の時刻) で返す。無ければ None（C71）。
+
+    適用していないとは、保存が最後に適用したものより新しいこと（apply がそれ以前のものを断るのと同じ比べ方）。
+    """
+    import json
+    best = _latest_decisions(_downloads(), manuscript)
+    if not best:
+        return None
+    try:
+        last = json.loads(cfg.APPLIED.read_text(encoding="utf-8"))[manuscript]["last_saved"]
+    except (OSError, ValueError, KeyError, TypeError):
+        last = ""
+    return best if best[1] > last else None
 
 
 def _gap(x, *keys):
@@ -59,10 +83,11 @@ def cmd_apply(args):
     head, _ = parse_blocks(cfg.CIT)
     manuscript = Path(head["fields"].get("対象", "")).as_posix()
     if args.latest:
-        folder = Path(args.source) if args.source else Path.home() / "Downloads"
-        args.file = _latest_decisions(folder, manuscript)
-        if not args.file:
+        folder = Path(args.source) if args.source else _downloads()
+        best = _latest_decisions(folder, manuscript)
+        if not best:
             sys.exit(f"{folder} に {manuscript} の判断ファイルが無い")
+        args.file = best[0]
         print(f"最新の判断ファイル: {args.file}")
     elif not args.file:
         sys.exit("判断ファイルを渡すか、--latest を付ける")

@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import sys
 from . import config as cfg
+from .apply import unapplied_decisions
 from .bib import bib_occurrences, doi_of, extraction_diagnosis, grade_of, parse_bib
 from .blocks import parse_blocks
 from .config import DIFFS, EXC_REQUIRED, KINDS, STRENGTHS
@@ -191,6 +192,10 @@ def run_check():
         text = mask_comments(target.read_text(encoding="utf-8")) if target.is_file() else ""
         if not text:
             errors.append(f"{cfg.CIT.as_posix()}: 対象の原稿 '{target}' が読めない")
+        pending_file = unapplied_decisions(target.as_posix())
+        if pending_file:  # 承認の HTML で保存しただけで、記録に入っていない（C71）
+            notes.append(f"{cfg.CIT.as_posix()}: 適用していない判断ファイルがある"
+                         f"（ダウンロードのフォルダの {pending_file[0].name}、保存 {pending_file[1]}）。apply --latest で書き込む")
         marks = manuscript_marks(text)
         ids_in_text, keys_in_text = {}, {}
         for cid, off, mkey in marks:
