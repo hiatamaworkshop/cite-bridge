@@ -140,10 +140,14 @@ Web 写し（保存あり）/ Web 資料（写しなし）/ 未入手 / 書誌�
 web copy (saved) / web source (no copy) / not obtained / not in bibliography).
 Only "抽出あり" (extracted) and "Web 写し" (web copy) can be matched by machine. An OCR extraction is marked by the header `<!-- ocr`, and its matches are often approximate.
 An OCR text layer (an extraction containing pages listed in the header's ocr_pages) is not counted as machine-checkable either.
+Whether an extraction is readable (garbled extraction, etc.) is judged from the body alone; the language of the bibliography line is not used. If Japanese characters make up 20% or more, it is taken as readable Japanese text;
+otherwise the share of frequent English words (including those added with `detect.common_words`) is used.
+The PDF name in the bibliography and the names of the extracted text and the PDF in the folders are compared after normalizing to Unicode NFC.
 
 ### 2.4.1 Header of extracted text
 
 Extracted text written by extract starts with the following header, then one line break, then the body. The header is not matched against (it is replaced by spaces before normalization).
+Pages of the body are separated by form feed characters. A form feed inside the text of one page is replaced with a line break (so that the page numbers of later locations do not shift).
 
 ```
 <!-- extract
@@ -181,6 +185,7 @@ Only breakages of extracted text with a known fix are diagnosed. Web copies and 
 
 Under the heading `# 引用`, write `対象: <path to the manuscript>` (target), then list blocks `## c001`, `## c002` … (the IDs of the marks in the manuscript).
 Put a mark right after the citation in the manuscript (〔c001〕 by default). Each ID has one mark in one place.
+Put the mark before the 「。」 or period that ends the sentence. A mark placed after it leaves a citation whose text is only the mark, and check reports it as awaiting confirmation.
 
 ### 3.1 Written fields
 

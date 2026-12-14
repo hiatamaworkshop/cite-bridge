@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -246,6 +247,76 @@ class ExtractionHeaderTest(unittest.TestCase):
         self.assertEqual(len(keys), 1, work)
         self.assertEqual(keys[0]["diagnosis"], ["読めない字 2（置換文字・私用領域・cid）"])
         self.assertIn("- 抽出の診断: 読めない字 2（置換文字・私用領域・cid）", self.read("bridge/candidates/work.md"))
+
+    # ---- 頁の中の改頁記号（C65）
+
+    def test_form_feed_inside_a_page_does_not_shift_locations(self):
+        d = pymupdf.open()
+        for body in (PAGE1, PAGE3):
+            d.new_page().insert_text((72, 72), body)
+        pg = d[0]
+        stream = pg.get_contents()[0]  # 文字列の \f は、取り出すと改ページ文字になる
+        d.update_stream(stream, d.xref_stream(stream) + b"\nBT /helv 11 Tf 72 700 Td (before\\fafter) Tj ET")
+        d.save(self.pdf)
+        d.close()
+        self.assertIn("\f", pymupdf.open(self.pdf)[0].get_text())  # 試験の前提
+        self.assertEqual(self.run_bridge("extract", "paper2020")[0], 0)
+        self.assertEqual(Source(self.txt).pages(), 2)
+        self.assertIn("before\nafter", self.txt.read_text(encoding="utf-8"))
+        quote = "The conclusion of the study is that the grids are faster"
+        self.write("bridge/excerpts/paper2020.md", EXCERPT.replace(SENTENCE, quote))
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        self.assertIn("PDF 2頁目", self.read("bridge/excerpts/paper2020.md"))
+        self.assertNotIn("頁の区切りが PDF と合わない", self.run_bridge("check")[1])
+
+    # ---- ファイル名の NFC と NFD（C66）
+
+    def test_nfd_file_name_matches_nfc_bibliography(self):
+        nfc = unicodedata.normalize("NFC", "がくせい")
+        nfd = unicodedata.normalize("NFD", nfc)
+        self.assertNotEqual(nfc, nfd)  # 試験の前提
+        self.write("bib.md", BIB.replace("`paper2020.pdf`", f"`{nfc}.pdf`"))
+        make_pdf(self.pdf, [("text", PAGE1), ("text", PAGE3)])
+        self.pdf.rename(self.pdf.with_name(f"{nfd}.pdf"))
+        code, out = self.run_bridge("extract", "paper2020")
+        self.assertEqual(code, 0, out)
+        self.assertIn("ok   paper2020:", out)
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        self.assertIn("@照合: 一致", self.read("bridge/excerpts/paper2020.md"))
+        # 抽出テキストが NFD の名前でも読み、PDF との食い違いを診断できる
+        txt = self.dir / "refs" / "_txt" / f"{nfc}.txt"
+        txt.rename(txt.with_name(f"{nfd}.txt"))
+        make_pdf(self.dir / "refs" / f"{nfd}.pdf", [("text", PAGE1)])
+        code, out = self.run_bridge("grade")
+        self.assertIn("PDF所持（抽出あり）: 1  paper2020", out)
+        self.assertIn("抽出の後に PDF が替わった", out)
+        code, out = self.run_bridge("extract", "paper2020", "--force")  # 同じファイルを作り直す（二つにしない）
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(list((self.dir / "refs" / "_txt").iterdir())), 1)
+
+    # ---- 言語は本文で決める（C67）
+
+    def test_language_is_decided_by_the_body(self):
+        english = f"{PAGE1}\n{PAGE3}\n"
+        japanese = "本研究では音声の状態理解の容易性を調べた。利用者は短い時間で課題を終えることができた。\n" * 3
+        garbled = "qzx vbnk wrtp lmnop ghjk sdfg zxcv " * 5
+        bib = ""
+        for key, title in (("enbody", "博士論文、東京外国語大学"), ("jabody", "A study written in English letters"),
+                           ("broken", "化けた本文の論文")):
+            bib += f"山田太郎. (2020). {title}.\nkey: {key}\n（PDF: `{key}.pdf`）\n\n"
+        self.write("bib.md", bib)
+        for key, body in (("enbody", english), ("jabody", japanese), ("broken", garbled)):
+            self.write(f"refs/_txt/{key}.txt", body)
+        code, out = self.run_bridge("grade")
+        self.assertEqual(code, 0, out)
+        self.assertIn("PDF所持（抽出あり）: 2  enbody, jabody", out)
+        self.assertIn("PDF所持（抽出が化けている）: 1  broken", out)
+
+    def test_extract_accepts_english_pdf_with_japanese_bibliography(self):
+        self.write("bib.md", BIB.replace("A study of things.", "博士論文、東京外国語大学."))
+        code, out = self.run_bridge("extract", "paper2020")
+        self.assertEqual(code, 0, out)
+        self.assertIn("ok   paper2020:", out)
 
 
 if __name__ == "__main__":

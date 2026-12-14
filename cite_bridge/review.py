@@ -34,6 +34,7 @@ from .manuscript import (
 from .judge import attach_checks
 from .propose import _sources_for, candidate_fp, load_candidates
 from .source import context, locate, section_at
+from .util import find_file
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 
@@ -50,8 +51,8 @@ def _page_image(key, bib, src, quote, outdir):
         return None
     pdf = None
     for name in bib[key]["pdfs"]:
-        if (cfg.TXT_DIR / (Path(name).stem + ".txt")) == src.path:
-            pdf = cfg.PDF_DIR / name
+        if find_file(cfg.TXT_DIR, Path(name).stem + ".txt") == src.path:
+            pdf = find_file(cfg.PDF_DIR, name)
     if pdf is None and (cfg.WEB_DIR / f"{key}.pdf").exists():
         pdf = cfg.WEB_DIR / f"{key}.pdf"
     if pdf is None or not pdf.exists():

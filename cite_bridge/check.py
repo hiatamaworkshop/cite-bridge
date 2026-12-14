@@ -30,6 +30,7 @@ from .manuscript import (
     source_checker_unlisted,
     summary_fingerprint,
     uncounted_approval,
+    unmark,
     writer_of,
 )
 from .propose import load_candidates
@@ -220,6 +221,8 @@ def run_check():
                 continue
             sent = sentence_at(text, ids_in_text[cid][0])
             fp = fingerprint(sent)
+            if not again and not re.sub(r"\s", "", unmark(sent)):  # 本文の指紋も引用符の照合も、空の本文には働かない（C69）
+                notes.append(f"{w}: 本文が印だけの引用（印は文の終わりの「。」より前に置く）")
             if kind == "指示":
                 if f.get("文献") not in bib:
                     errors.append(f"{w}: 指示の引用は 文献 に書誌の key を書く")
@@ -235,7 +238,11 @@ def run_check():
                 errors.append(f"{w}: 主張の引用は 抜き書き が要る")
             for r in refs:
                 if r not in excerpts:
-                    errors.append(f"{w}: 抜き書き '{r}' が無い")
+                    parts = [p.strip() for p in re.split("[、，]", r) if p.strip()]
+                    hint = ""  # 区切りを間違えた並びは、そうと分かる文にする（C68）
+                    if parts != [r] and parts and all(p in excerpts for p in parts):
+                        hint = "（区切りは「, 」。「、」や「，」では分かれない）"
+                    errors.append(f"{w}: 抜き書き '{r}' が無い{hint}")
                     continue
                 sec = excerpts[r].get("孫引き", "")
                 if sec:  # 原典が他の文献の主張を紹介している逐語を、主張として引いている（§6.3）

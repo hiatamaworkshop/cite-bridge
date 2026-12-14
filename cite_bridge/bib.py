@@ -6,7 +6,7 @@ import sys
 from . import config as cfg
 from .config import COMMON_EN, KEY_LINE_RE
 from .source import Source, is_cjk
-from .util import _sha256
+from .util import _sha256, find_file, nfc
 
 
 # ---------------------------------------------------------------- 書誌と格
@@ -206,14 +206,17 @@ def resolve_keys(window, bib, limit=3):
     return res[:limit]
 
 
-def garbled(raw, entry):
+def garbled(raw):
+    """抽出が読めないときの理由。読めるなら None。
+
+    文献の言語は本文で決め、書誌の行の字は見ない（和文の書誌で英語の本文を引く場合がある。C67）。
+    和字の割合が 0.2 以上なら和文として読めるとみなし、それより少なければ英語の頻出語（設定で足した語を含む）の割合で見る。
+    """
     s = re.sub(r"\s", "", raw)
     if len(s) < 50:  # 画像だけの PDF 等。要旨だけの短い抽出は通す
         return "抽出が空か短い"
-    # 和文の文献は和字の割合で、それ以外は英語の頻出語の割合で読めるかを見る
-    if any(is_cjk(c) for c in re.sub(r"（[^（）]*）", "", entry)):  # （参照 …）等の注記は除く
-        cjk = sum(1 for c in s if is_cjk(c)) / len(s)
-        return "抽出が化けている" if cjk < 0.2 else None
+    if sum(1 for c in s if is_cjk(c)) / len(s) >= 0.2:
+        return None
     words = re.findall(r"[A-Za-z]{2,}", raw)
     common = sum(1 for w in words if w.lower() in COMMON_EN) / max(1, len(words))
     return "抽出が化けている" if common < 0.08 else None
@@ -230,12 +233,12 @@ def grade_of(key, bib):
         return "書誌に無い", None
     if b["pdfs"]:
         for pdf in b["pdfs"]:
-            txt = cfg.TXT_DIR / (Path(pdf).stem + ".txt")
+            txt = find_file(cfg.TXT_DIR, Path(pdf).stem + ".txt")
             if txt.exists():
                 src = Source(txt)
                 if src.raw.startswith("<!-- ocr"):  # 道具の外で OCR したテキスト。誤読があるので近似一致が多くなる
                     return "PDF所持（OCR の抽出）", txt
-                bad = garbled(src.raw[src.body_start:], b["entry"])  # 頭書きは判定の対象にしない
+                bad = garbled(src.raw[src.body_start:])  # 頭書きは判定の対象にしない
                 if bad:
                     return f"PDF所持（{bad}）", None
                 if src.ocr_pages():
@@ -258,8 +261,8 @@ def extraction_diagnosis(key, bib, txt):
     src = Source(txt)
     if src.kind == "snapshot" or src.raw.startswith("<!-- ocr"):
         return []
-    pdf = next((p for p in bib[key]["pdfs"] if Path(p).stem == txt.stem), None)
-    pdf_path = cfg.PDF_DIR / pdf if pdf else None
+    pdf = next((p for p in bib[key]["pdfs"] if nfc(Path(p).stem) == nfc(txt.stem)), None)
+    pdf_path = find_file(cfg.PDF_DIR, pdf) if pdf else None
     have_pdf = pdf_path is not None and pdf_path.exists()
     res = []
     if src.kind is None:

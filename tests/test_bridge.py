@@ -176,6 +176,30 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("近似一致", self.read("bridge/excerpts/doe2020.md"))
 
+    def test_wrong_excerpt_separator_is_explained(self):
+        self.run_bridge("derive")
+        for value, hint in (("doe2020#e1、doe2020#e2", True), ("doe2020#e1，doe2020#e2", True),
+                            ("doe2020#e1、doe2020#e9", False), ("doe2020#e9", False)):
+            self.write("bridge/citations.md", CITATIONS.replace("抜き書き: doe2020#e1", f"抜き書き: {value}"))
+            code, out = self.run_bridge("check")
+            self.assertEqual(code, 1, out)
+            lines = [ln for ln in out.splitlines() if "抜き書き '" in ln and "が無い" in ln]
+            self.assertEqual(len(lines), 1, out)  # ERROR の数は増やさない
+            self.assertIn(f"抜き書き '{value}' が無い", lines[0])
+            self.assertEqual("区切りは「, 」" in lines[0], hint, out)
+
+    def test_citation_with_only_a_mark_is_note(self):
+        self.run_bridge("derive")
+        note = "c001: 本文が印だけの引用"
+        self.assertNotIn(note, self.run_bridge("check")[1])  # 印が文の中にある
+        self.write("manuscript.md", "参加者は課題を終えた（Doe, 2020）。〔c001〕\n")
+        code, out = self.run_bridge("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn(note, out)
+        self.assertEqual(self.run_bridge("check", "--strict")[0], 1)
+        self.write("manuscript.md", "参加者は課題を終えた（Doe, 2020）〔c001〕。\n")
+        self.assertNotIn(note, self.run_bridge("check")[1])
+
     def test_japanese_small_kana_and_spacing(self):
         self.write("bridge/excerpts/yamada2002.md", "# yamada2002\n\n## e1\n逐語: 音声は状態理解の容易性に関してはもともと不利なメディアということになる．\n"
                    "強さ: 主張\n要約: 音声は状態の理解に不利である。\n言っていないこと: なし。\n記入: test\n")

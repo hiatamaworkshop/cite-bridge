@@ -8,7 +8,16 @@ import sys
 from . import config as cfg
 from .bib import garbled, parse_bib
 from .source import Source
-from .util import _sha256
+from .util import _sha256, find_file
+
+
+def _pdf_body(doc):
+    """PDF の本文。頁の区切りは改ページ文字。
+
+    頁の文字の中に改ページ文字を返す PDF があるので（Mac の Quartz で作ったもの）、改行に替えてからつなぐ。
+    そのままだと、それより後の所在の頁番号がずれる（C65）。
+    """
+    return "\f".join(pg.get_text().replace("\f", "\n") for pg in doc)
 
 
 def cmd_extract(args):
@@ -25,7 +34,7 @@ def cmd_extract(args):
             print(f"skip {k}: 書誌に無い")
             continue
         for pdf in bib[k]["pdfs"]:
-            src, out = cfg.PDF_DIR / pdf, cfg.TXT_DIR / (Path(pdf).stem + ".txt")
+            src, out = find_file(cfg.PDF_DIR, pdf), find_file(cfg.TXT_DIR, Path(pdf).stem + ".txt")
             if args.header_only:
                 _add_header(k, pdf, src, out)
                 continue
@@ -35,8 +44,8 @@ def cmd_extract(args):
             if out.exists() and not args.force:
                 continue
             d = pymupdf.open(src)
-            body = "\f".join(pg.get_text() for pg in d)  # 頁の区切りは改ページ文字
-            bad = garbled(body, bib[k]["entry"])
+            body = _pdf_body(d)
+            bad = garbled(body)
             if bad:
                 print(f"skip {k}: {pdf}（{bad}。OCR か頁の画像で確かめる）")
                 continue
@@ -213,7 +222,7 @@ def cmd_snapshot(args):
         import pymupdf
         (cfg.WEB_DIR / f"{args.key}.pdf").write_bytes(raw)
         d = pymupdf.open(stream=raw, filetype="pdf")
-        body, kind = "\f".join(pg.get_text() for pg in d), "pdf"
+        body, kind = _pdf_body(d), "pdf"
     else:
         (cfg.WEB_DIR / f"{args.key}.html").write_bytes(raw)
         body, kind = _HTMLText().text(raw.decode(charset, errors="replace")), "html"

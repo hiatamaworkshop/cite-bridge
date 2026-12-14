@@ -100,6 +100,7 @@ Citations `bridge/citations.md` (one file per manuscript; put a mark 〔c001〕 
   separated by ／, with reasons in parentheses. Excluding them is a person's judgment; the machine excludes only the listed phrases.
 - The text of one citation is the sentence containing the mark. A 。 inside 「」 brackets does not end a sentence. HTML comments are excluded from sentence detection and the fingerprint, so
   editing only a comment does not lead to recheck. Marks inside comments are not counted.
+- Put the mark before the 。 or period that ends the sentence. A mark placed after it leaves a citation whose text is only the mark (check reports it as awaiting confirmation).
 - Marks 〔c001〕 stay in the manuscript. To make a submission, make a copy without marks with `strip` and pass it to the conversion.
 
 ## Human check (checking against the original)
