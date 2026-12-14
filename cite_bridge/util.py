@@ -27,7 +27,10 @@ def find_file(folder, name):
     for part in path.parts[1 if path.anchor else 0:]:
         nxt = cur / part
         if not nxt.exists():
-            nxt = next((p for p in sorted(cur.iterdir()) if nfc(p.name) == nfc(part)), None) if cur.is_dir() else None
+            try:
+                nxt = next((p for p in sorted(cur.iterdir()) if nfc(p.name) == nfc(part)), None)
+            except OSError:  # フォルダでない、無い、中の一覧を読めない
+                return path
             if nxt is None:
                 return path
         cur = nxt

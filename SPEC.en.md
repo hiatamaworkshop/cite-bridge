@@ -141,7 +141,7 @@ web copy (saved) / web source (no copy) / not obtained / not in bibliography).
 Only "抽出あり" (extracted) and "Web 写し" (web copy) can be matched by machine. An OCR extraction is marked by the header `<!-- ocr`, and its matches are often approximate.
 An OCR text layer (an extraction containing pages listed in the header's ocr_pages) is not counted as machine-checkable either.
 Whether an extraction is readable (garbled extraction, etc.) is judged from the body alone; the language of the bibliography line is not used. If Japanese characters make up 20% or more, it is taken as readable Japanese text;
-otherwise the share of frequent English words (including those added with `detect.common_words`) is used.
+otherwise the letters in English words must make up 20% or more of the body, and the share of frequent English words (including those added with `detect.common_words`) must also be high enough (whitespace is not counted).
 The PDF name in the bibliography and the names of the extracted text and the PDF in the folders are compared after normalizing to Unicode NFC.
 
 ### 2.4.1 Header of extracted text

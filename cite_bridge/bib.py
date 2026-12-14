@@ -210,7 +210,9 @@ def garbled(raw):
     """抽出が読めないときの理由。読めるなら None。
 
     文献の言語は本文で決め、書誌の行の字は見ない（和文の書誌で英語の本文を引く場合がある。C67）。
-    和字の割合が 0.2 以上なら和文として読めるとみなし、それより少なければ英語の頻出語（設定で足した語を含む）の割合で見る。
+    和字の割合が 0.2 以上なら和文として読めるとみなす。それより少なければ英文として読めるかを見て、英字の語の字が
+本文の 2 割以上で、英語の頻出語（設定で足した語を含む）の割合も足りることを求める。
+前者が無いと、ほぼ化けた本文が、英文の要旨や DOI の数語だけで通ってしまう。
     """
     s = re.sub(r"\s", "", raw)
     if len(s) < 50:  # 画像だけの PDF 等。要旨だけの短い抽出は通す
@@ -219,7 +221,8 @@ def garbled(raw):
         return None
     words = re.findall(r"[A-Za-z]{2,}", raw)
     common = sum(1 for w in words if w.lower() in COMMON_EN) / max(1, len(words))
-    return "抽出が化けている" if common < 0.08 else None
+    letters = sum(map(len, words)) / len(s)
+    return "抽出が化けている" if letters < 0.2 or common < 0.08 else None
 
 
 # 読めない字（設計 §4.4 の 4）。置換文字・私用領域・cid

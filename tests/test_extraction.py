@@ -14,11 +14,13 @@ import tempfile
 import unicodedata
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import test_bridge as tb
 
 sys.path.insert(0, str(tb.BRIDGE.parent))
 from cite_bridge.source import Source  # noqa: E402
+from cite_bridge.util import find_file  # noqa: E402
 
 try:
     import pymupdf
@@ -294,6 +296,10 @@ class ExtractionHeaderTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(len(list((self.dir / "refs" / "_txt").iterdir())), 1)
 
+    def test_find_file_returns_the_plain_path_when_listing_fails(self):
+        with mock.patch.object(Path, "iterdir", side_effect=PermissionError):
+            self.assertEqual(find_file(self.dir, "none.txt"), self.dir / "none.txt")
+
     # ---- 言語は本文で決める（C67）
 
     def test_language_is_decided_by_the_body(self):
@@ -302,15 +308,16 @@ class ExtractionHeaderTest(unittest.TestCase):
         garbled = "qzx vbnk wrtp lmnop ghjk sdfg zxcv " * 5
         bib = ""
         for key, title in (("enbody", "博士論文、東京外国語大学"), ("jabody", "A study written in English letters"),
-                           ("broken", "化けた本文の論文")):
+                           ("broken", "化けた本文の論文"), ("mostly", "ほぼ化けた本文と英文の要旨の論文")):
             bib += f"山田太郎. (2020). {title}.\nkey: {key}\n（PDF: `{key}.pdf`）\n\n"
         self.write("bib.md", bib)
-        for key, body in (("enbody", english), ("jabody", japanese), ("broken", garbled)):
+        mostly = "\ue000" * 5000 + "\n" + PAGE1  # 本文は私用領域の字で、英文は一部だけ
+        for key, body in (("enbody", english), ("jabody", japanese), ("broken", garbled), ("mostly", mostly)):
             self.write(f"refs/_txt/{key}.txt", body)
         code, out = self.run_bridge("grade")
         self.assertEqual(code, 0, out)
         self.assertIn("PDF所持（抽出あり）: 2  enbody, jabody", out)
-        self.assertIn("PDF所持（抽出が化けている）: 1  broken", out)
+        self.assertIn("PDF所持（抽出が化けている）: 2  broken, mostly", out)
 
     def test_extract_accepts_english_pdf_with_japanese_bibliography(self):
         self.write("bib.md", BIB.replace("A study of things.", "博士論文、東京外国語大学."))
