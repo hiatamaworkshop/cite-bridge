@@ -66,6 +66,7 @@ Its required fields are 探した語, 要約 and 記入 (searched_terms, summary
 
 - The writer lists every term, including spelling variants and translations (`雑音、ノイズ、noise`). The tool does not expand terms and does not read regular expressions.
 - A block that has both `逐語` and `探した語` is treated as a verbatim excerpt, and check reports it as pending (NOTE). A term with no letter or digit cannot be searched, and is also reported as pending (NOTE).
+- check also reports as pending (NOTE) a 探した語 with no term at all (only 「、」 and spaces), and a 探した語 containing `,` or `，` (the only separator is 「、」, so the text around `,` is searched as one term).
 - A citation points to it by ID like any other excerpt (`key#e4`).
 - For the check against the original, the result `一致` means "as the summary says, the original does not mention it (a hit, if any, has another meaning)", and `違う` means "the original does mention it", with the place in the note.
   The fingerprint of condition 4 below is made from the searched terms (§4).
@@ -120,7 +121,7 @@ Form of the 原本での確認 (source_check) value:
     Both the term and the body go through NFKC, are lower-cased and keep only letters and digits (the loosest level of verbatim matching; punctuation and whitespace differences are ignored), and occurrences are counted as substrings. Overlapping occurrences are not counted.
     The search leans toward finding too much. A false hit only goes to a person's check; it never hides a mention.
   - 当たり (hits; English alias hits): written only when there are hits. Its form is `<語>：<所在>、<所在>；<語>：…` (term, then locations), with the first 3 places per term and `（ほか N）` (N more) for the rest.
-  - Human-check reasons: 「探した語に当たりがある」 (a searched term has hits), 照合不能（格） (no extracted text, or an extracted text whose grade is not machine-checkable, §2.4), OCR extraction, OCR text layer (without a page, because the whole source is the target).
+  - Human-check reasons: 「探した語に当たりがある」 (a searched term has hits), 照合不能（格） (no extracted text, or an extracted text whose grade is not machine-checkable, §2.4), OCR extraction, OCR text layer (without a page, because the whole source is the target), non-text evidence (when the evidence kind is 表, グラフ or 図; characters inside a figure do not appear in the extracted text, so this is added even with no hits).
   - The machine counts an absence as checked only when the grade is machine-checkable and there are 0 hits. Characters inside figures and mentions that do not use the terms cannot be searched. What the tool guarantees is only that "the listed terms are not in the extracted text";
     whether the original does not mention the topic is judged by the one who checks the summary and the one who approves.
 

@@ -63,6 +63,7 @@ Excerpts `bridge/excerpts/<key>.md` (one file per source; the heading is the bib
 - Absence excerpt: the evidence for saying in the manuscript that "the original does not mention this topic". Write `探した語` in place of `逐語` (`探した語: 雑音、ノイズ、noise`).
   The required fields are 探した語, 要約 and 記入. The summary says what the original does not mention. A citation points to it like any other excerpt, with `key#e4`.
   List every spelling variant and translation yourself. The tool does not expand terms. Terms match as substrings and match widely, so a short term also hits inside other words.
+  Separate the terms with 「、」 (with `,` or `，`, check reports it as pending). When the evidence kind is not text (terms inside a figure, for example), it needs a human check even with no hits.
   derive searches the whole extracted text and writes 「当たりなし」 (no hits) or 「当たりあり」 (hits, with terms and counts) in `@照合`. The places of the hits appear in `@当たり`.
   With hits, with no extracted text, or with OCR, the excerpt needs a human check. Do not drop a term to make a hit go away. Read the place of the hit;
   if it has another meaning, a person or an independent model checks the original and records it with `confirm --source` (saying in the note that the meaning differs); if the original does mention the topic, fix the manuscript.

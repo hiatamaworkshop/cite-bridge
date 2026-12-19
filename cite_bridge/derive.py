@@ -108,8 +108,11 @@ def term_hits(term, src):
 
 def derive_absence(fields, grade, src, entry):
     """不在の抜き書き（逐語の代わりに探した語を持つ）の導く欄（SPEC §2.2）。所在・節の種類・前後の文は持たない。"""
+    # 文でない根拠（表・グラフ・図）の中の字は抽出テキストに出ないので、当たりが無くても不在を保証しない（SPEC §2.2、C78）
+    kind = cfg.evidence_kind(fields)
+    nontext = [f"文でない根拠（{kind}）"] if kind != cfg.TEXT_KIND and kind in cfg.EVIDENCE_KINDS else []
     if not src:
-        return {"照合": f"照合不能（{grade}）", "要ヒューマンチェック": f"照合不能（{grade}）"}
+        return {"照合": f"照合不能（{grade}）", "要ヒューマンチェック": "、".join([f"照合不能（{grade}）"] + nontext)}
     d, counts, shown, reasons = {}, [], [], []
     for term in cfg.searched_terms(fields):
         hits = term_hits(term, src)
@@ -132,6 +135,7 @@ def derive_absence(fields, grade, src, entry):
         reasons.append("OCR の文字の層")
     elif grade not in CHECKABLE_GRADES:  # 抽出はあるが、機械で照合できる格でない（抽出が化けている等）。当たりが無くても不在を保証しない
         reasons.append(f"照合不能（{grade}）")
+    reasons += nontext
     if reasons:
         d["要ヒューマンチェック"] = "、".join(reasons)
     return d

@@ -109,6 +109,10 @@ def run_check():
             if f.get("探した語") and f.get("逐語"):
                 notes.append(f"{w}: 逐語と探した語の両方がある。逐語の抜き書きとして扱う（不在の抜き書きは逐語を書かない）")
             if absent:
+                if not cfg.searched_terms(f):  # 区切りと空白だけ。探す語が無いので、当たりなしは何も確かめていない（C78）
+                    notes.append(f"{w}: 探した語に語が無い（「、」と空白だけ）")
+                if "," in f["探した語"] or "，" in f["探した語"]:  # 区切りは「、」だけ。「,」の前後は一つの語として探す（C78）
+                    notes.append(f"{w}: 探した語に「,」か「，」がある。語は「、」で区切る（今は前後を一つの語として探している）")
                 for term in cfg.searched_terms(f):
                     if not any(c.isalnum() for c in term):
                         notes.append(f"{w}: 探した語 '{term}' は文字と数字を含まず、探せない")

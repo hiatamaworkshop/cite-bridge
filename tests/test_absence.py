@@ -141,6 +141,34 @@ class AbsenceTest(unittest.TestCase):
         self.assertIn("doe2020#e1: 逐語と探した語の両方がある", out)
         self.assertIn("doe2020#e4: 探した語 '——' は文字と数字を含まず、探せない", out)
 
+    def test_notes_for_comma_separated_and_empty_terms(self):
+        """「,」「，」で区切った探した語と、区切りと空白だけの探した語は、当たりなしで黙って通さず NOTE にする（C78）。"""
+        self.write("bridge/excerpts/doe2020.md", tb.EXCERPTS + absence("e4", "latency, seconds")
+                   + absence("e5", "遅延，レイテンシ") + absence("e6", "、 、"))
+        self.run_bridge("derive")
+        self.assertIn("@照合: 当たりなし", self.block("e4"))  # 区切りは「、」のまま。当たりの数え方は変えない
+        code, out = self.run_bridge("check")
+        self.assertEqual(code, 0, out)
+        for eid in ("e4", "e5"):
+            self.assertIn(f"doe2020#{eid}: 探した語に「,」か「，」がある。語は「、」で区切る（今は前後を一つの語として探している）", out)
+        self.assertIn("doe2020#e6: 探した語に語が無い（「、」と空白だけ）", out)
+        self.assertNotIn("doe2020#e6: 探した語に「,」", out)
+        self.assertNotEqual(self.run_bridge("check", "--strict")[0], 0)
+
+    def test_nontext_absence_needs_a_human_check(self):
+        """不在の抜き書きでも、根拠が文でなければ（図の中の字は抽出に出ない）、当たりが無くても要ヒューマンチェックにする（C78）。"""
+        (self.dir / "refs/_txt/yamada2002.txt").unlink()
+        self.write("bridge/excerpts/yamada2002.md", "# yamada2002\n" + absence("e1", "雑音") + "根拠の種類: 表\n")
+        self.write("bridge/excerpts/doe2020.md", tb.EXCERPTS + absence("e4", NO_HIT) + "根拠の種類: 図\n")
+        self.run_bridge("derive")
+        b = self.block()
+        self.assertIn("@照合: 当たりなし", b)
+        self.assertIn("@要ヒューマンチェック: 文でない根拠（図）", b)
+        self.assertRegex(self.block("e1", "bridge/excerpts/yamada2002.md"), r"@要ヒューマンチェック: 照合不能（.+）、文でない根拠（表）")
+        code, out = self.run_bridge("check")
+        self.assertIn("doe2020#e4: 要ヒューマンチェック（文でない根拠（図））", out)
+        self.assertNotEqual(self.run_bridge("check", "--strict")[0], 0)
+
     def test_required_fields_of_an_absence_excerpt(self):
         self.write("bridge/excerpts/doe2020.md", tb.EXCERPTS + "\n## e4\n探した語: latency\n記入: test\n")
         self.run_bridge("derive")
