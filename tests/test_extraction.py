@@ -319,6 +319,14 @@ class ExtractionHeaderTest(unittest.TestCase):
         self.assertIn("PDF所持（抽出あり）: 2  enbody, jabody", out)
         self.assertIn("PDF所持（抽出が化けている）: 2  broken, mostly", out)
 
+    def test_accented_common_words_count(self):
+        """detect.common_words に足したアクセント付きの語（não・são）が、頻出語として効く（C79）。"""
+        from cite_bridge import bib
+        body = "não são palavras longas aqui " * 10
+        self.assertEqual(bib.garbled(body), "抽出が化けている")
+        with mock.patch.object(bib, "COMMON_EN", bib.COMMON_EN | {"não", "são"}):
+            self.assertIsNone(bib.garbled(body))
+
     def test_extract_accepts_english_pdf_with_japanese_bibliography(self):
         self.write("bib.md", BIB.replace("A study of things.", "博士論文、東京外国語大学."))
         code, out = self.run_bridge("extract", "paper2020")

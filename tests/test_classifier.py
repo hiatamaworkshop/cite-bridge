@@ -213,6 +213,13 @@ class ClassifierTest(unittest.TestCase):
         code, out = self.run_bridge("classify")
         self.assertNotEqual(code, 0)
         self.assertIn("order は compare と一緒に使う", out)
+        for version in ("1.0", "true", '"1"'):  # 整数でない version は、言語で直列化が違い公開物の ID が変わる（C79）
+            bad4 = base + f'[[checks]]\ntype = "x.y"\nversion = {version}\nfor = "excerpt"\nquestion = "?"\nlabels = ["a", "判定できない"]\n' \
+                          'flag_on = ["a"]\n[checks.materials]\nsource = "excerpt.逐語"\n'
+            self.write("bridge/bridge.toml", bad4)
+            code, out = self.run_bridge("classify")
+            self.assertNotEqual(code, 0, version)
+            self.assertIn("version は整数", out)
 
     def test_added_type_runs_and_is_recorded_in_the_manifest(self):
         extra = ('[[checks]]\ntype = "cite.tone"\nversion = 1\nfor = "excerpt"\nquestion = "逐語の語調はどれか。"\n'

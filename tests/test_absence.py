@@ -257,6 +257,15 @@ class AbsenceTest(unittest.TestCase):
                 "excerpts_only": [dict(a, id="k#e3")]}
         self.assertEqual([u["item"] for u in units_from_data(data, bib={})], ["cite:c001", "exc:k#e1"])
 
+    def test_classifier_units_keep_normal_excerpts_of_a_mixed_citation(self):
+        """通常の抜き書きと不在の抜き書きが混ざる引用は、引用の単位だけを飛ばし、通常の抜き書きは残す（C79）。"""
+        from cite_bridge.judge import units_from_data
+        e = {"id": "k#e1", "verbatim": "a", "searched_terms": ""}
+        a = {"id": "k#e2", "verbatim": "", "searched_terms": "x"}
+        data = {"citations": [{"kind": "主張", "id": "c002", "sentence": "文。", "fields": {}, "evidence": [e, a]}],
+                "excerpts_only": []}
+        self.assertEqual([u["item"] for u in units_from_data(data, bib={})], ["exc:k#e1"])
+
 
 class AbsencePublishTest(unittest.TestCase):
     setUp = tp.PublishTest.setUp

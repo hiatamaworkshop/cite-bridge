@@ -190,6 +190,39 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(r["decided_by"]["approvals"]["counted"], {"human": 1})
         self.assertEqual(doc["publication"]["checkpoint"], manifest["checkpoint"])
 
+    def test_record_family_matches_decided_by(self):
+        """記録の family は decided_by と同じく正規化した系統。大文字の系統名でも、並んだ記録から内訳を検算できる（C79）。"""
+        self.write("bridge/bridge.toml", tb.CONFIG + '[approvers]\ntester = "human"\ntest = "model:Acme"\nchecker = "model:Zeta"\n'
+                   + PUBLICATION)
+        self.checkpoint()
+        self.assertEqual(self.run_bridge("confirm", "doe2020#e1", "--source", "--by", "checker")[0], 0)
+        self.assertEqual(self.run_bridge("checkpoint", "--by", "tester")[0], 0)
+        doc, _ = self.publish()
+        r = doc["records"]
+        self.assertEqual([(s["kind"], s["family"]) for s in r["source_checks"]], [("model", "zeta")])
+        for name in ("approvals", "summary_checks", "source_checks"):
+            tally = {}
+            for s in r[name]:
+                key = "human" if s["kind"] == "human" else f"model:{s['family']}" if s["family"] else s["kind"]
+                tally[key] = tally.get(key, 0) + 1
+            self.assertEqual(tally, r["decided_by"][name]["counted"], name)
+
+    def test_review_does_not_show_a_dependent_summary_check_as_done(self):
+        """書き手と同じ model の要約の確認は、check と同じく review でも確認済にしない（md・JSON・HTML。C79）。"""
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        self.assertEqual(self.run_bridge("confirm", "doe2020#e1", "--by", "tester")[0], 0)
+        ev = json.loads(self.run_bridge("review", "--json", "--all")[1])["citations"][0]["evidence"][0]
+        self.assertTrue(ev["summary_checked"])
+        # 手で書かれた、書き手（test、model:acme）と同じ model の確認。指紋は変わらない
+        self.write("bridge/excerpts/doe2020.md", self.read("bridge/excerpts/doe2020.md").replace("要約の確認: tester", "要約の確認: test"))
+        self.assertIn("要約の確認を数えない", self.run_bridge("check")[1])
+        ev = json.loads(self.run_bridge("review", "--json", "--all")[1])["citations"][0]["evidence"][0]
+        self.assertIsNone(ev["summary_checked"])
+        self.assertEqual(self.run_bridge("review", "-o", "r.md", "--all")[0], 0)
+        self.assertNotIn("確認済: test", self.read("r.md"))
+        self.assertEqual(self.run_bridge("review", "--html", "-o", "r.html", "--all")[0], 0)
+        self.assertNotIn("確認済（test", self.read("r.html"))
+
     def test_source_files_are_attached_and_listed(self):
         self.checkpoint()
         doc, _ = self.publish()

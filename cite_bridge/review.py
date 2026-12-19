@@ -19,6 +19,7 @@ from .manuscript import (
     evidence_hash,
     fingerprint,
     heading_at,
+    independence_problem,
     mark_keys,
     manuscript_marks,
     mask_comments,
@@ -165,7 +166,9 @@ def review_data(cids=None, images=None, include_done=False, all_orphans=False, c
         ef, d, hd, rec = exc[r]
         st = d.get("照合", "")
         img = None
-        ok = bool(ef.get("要約の確認")) and rec.get("要約の確認時の指紋") == summary_fingerprint(ef)
+        # check と publish と同じく、書き手と独立でない model の確認は確認済に数えない（§2.1 の条件 3、C79）
+        ok = bool(ef.get("要約の確認")) and rec.get("要約の確認時の指紋") == summary_fingerprint(ef) \
+            and not independence_problem(ef["要約の確認"].split()[0], [writer_of(ef.get("記入"))])
         return {"id": r, "verbatim": ef.get("逐語", ""), "location": d.get("所在", ""), "match": st,
                 "grade": hd.get("格", ""), "source_check": ef.get("原本での確認", ""), "secondary": ef.get("孫引き", ""),
                 "translation": ef.get("訳", ""), "alternate_location": ef.get("別の所在", ""),

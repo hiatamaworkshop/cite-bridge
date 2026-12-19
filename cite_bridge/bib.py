@@ -206,6 +206,10 @@ def resolve_keys(window, bib, limit=3):
     return res[:limit]
 
 
+# 英字の語。アクセント付きのラテン文字（Latin-1 補助と拡張 A・B）を含める。detect.common_words の não・für が効くように（C79）
+LATIN_WORD_RE = re.compile(r"[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F]{2,}")
+
+
 def garbled(raw):
     """抽出が読めないときの理由。読めるなら None。
 
@@ -219,7 +223,7 @@ def garbled(raw):
         return "抽出が空か短い"
     if sum(1 for c in s if is_cjk(c)) / len(s) >= 0.2:
         return None
-    words = re.findall(r"[A-Za-z]{2,}", raw)
+    words = LATIN_WORD_RE.findall(raw)
     common = sum(1 for w in words if w.lower() in COMMON_EN) / max(1, len(words))
     letters = sum(map(len, words)) / len(s)
     return "抽出が化けている" if letters < 0.2 or common < 0.08 else None

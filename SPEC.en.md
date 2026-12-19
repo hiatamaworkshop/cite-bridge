@@ -142,7 +142,7 @@ web copy (saved) / web source (no copy) / not obtained / not in bibliography).
 Only "抽出あり" (extracted) and "Web 写し" (web copy) can be matched by machine. An OCR extraction is marked by the header `<!-- ocr`, and its matches are often approximate.
 An OCR text layer (an extraction containing pages listed in the header's ocr_pages) is not counted as machine-checkable either.
 Whether an extraction is readable (garbled extraction, etc.) is judged from the body alone; the language of the bibliography line is not used. If Japanese characters make up 20% or more, it is taken as readable Japanese text;
-otherwise the letters in English words must make up 20% or more of the body, and the share of frequent English words (including those added with `detect.common_words`) must also be high enough (whitespace is not counted).
+otherwise the letters in Latin-script words (accented Latin letters included) must make up 20% or more of the body, and the share of frequent English words (including those added with `detect.common_words`) must also be high enough (whitespace is not counted).
 The PDF name in the bibliography and the names of the extracted text and the PDF in the folders are compared after normalizing to Unicode NFC.
 
 ### 2.4.1 Header of extracted text
@@ -709,7 +709,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 - `content.citations` lists the citations that have a mark in the manuscript, in manuscript order. `sentence` is the sentence that contains the citation without marks and HTML comments, so a reader can check the sentence fingerprint without the settings.
   A pointer citation has an empty `excerpts`, the bibliography key in `source`, and an empty string as `evidence_fingerprint`.
 - The three lists in `records` hold only counted records (approvals counted as approved, valid summary checks, valid checks against the original; §2.1, §3.2), and only those about released excerpts and citations.
-  Each record carries the fingerprint at the time of the check. `kind` is the kind in the approvers list (human / model), or `unlisted` for someone not in the list or when there is no list. `family` is the model family, or null.
+  Each record carries the fingerprint at the time of the check. `kind` is the kind in the approvers list (human / model), or `unlisted` for someone not in the list or when there is no list. `family` is the model family, normalized as in `decided_by` of the manifest (NFKC, surrounding whitespace removed, case folded), or null.
   `decided_by`, `coverage` and `classifier` are copies of the manifest fields of the same names (§8). The summary-check and source-check counts in `decided_by` can exceed the listed records by the excerpts that were not released.
 - `publication.reference` points to the published paper (a DOI or URL). It is decided after the ID is written in the paper, so it sits on the side the ID does not cover.
   `publication.files` gives the fingerprints of the source files. A file whose `included` is false is not attached (§12.3, §12.4). `publication.json` itself is not listed.

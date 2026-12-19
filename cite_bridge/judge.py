@@ -99,6 +99,8 @@ def _validate(c):
     for k in ("version", "for", "question", "labels", "materials"):
         if k not in c:
             sys.exit(f"型 {t}: 欄 '{k}' が無い")
+    if type(c["version"]) is not int:  # 1.0 は言語で直列化が違い、公開物の ID が変わる（C79）。bool も除く
+        sys.exit(f"型 {t}: version は整数（{c['version']!r}）")
     if c["for"] not in ("citation", "excerpt"):
         sys.exit(f"型 {t}: for は citation か excerpt")
     if ABSTAIN not in c["labels"] or len(c["labels"]) < 2:
@@ -178,6 +180,7 @@ def units_from_data(data, bib=None):
     """review_data の結果から、判定の単位を作る。引用（主張）ごとと、抜き書きごと。
 
     不在の抜き書き（探した語を持つ）は、型の材料の逐語と前後の文を持たないので単位にしない。それに依る引用も単位にしない（C50）。
+    引用が通常の抜き書きと不在の抜き書きを混ぜて持つときは、引用の単位だけを飛ばし、通常の抜き書きは単位に残す（C79）。
     """
     if bib is None:
         from .bib import parse_bib
@@ -187,13 +190,12 @@ def units_from_data(data, bib=None):
         if it["kind"] != "主張":
             continue
         ev = [e for e in it["evidence"] if not e.get("missing") and not e.get("new")]
-        if any(e.get("searched_terms") for e in ev):
-            continue
-        keys = list(dict.fromkeys(e["id"].split("#")[0] for e in ev))
-        units.append({"item": f"cite:{it['id']}", "scope": "citation", "id": it["id"], "sentence": clean_claim(it["sentence"]),
-                      "source": source_label(keys, bib), "fields": it["fields"], "excerpts": ev})
+        if not any(e.get("searched_terms") for e in ev):
+            keys = list(dict.fromkeys(e["id"].split("#")[0] for e in ev))
+            units.append({"item": f"cite:{it['id']}", "scope": "citation", "id": it["id"], "sentence": clean_claim(it["sentence"]),
+                          "source": source_label(keys, bib), "fields": it["fields"], "excerpts": ev})
         for e in ev:
-            if e["id"] not in seen:
+            if e["id"] not in seen and not e.get("searched_terms"):
                 seen.add(e["id"])
                 units.append({"item": f"exc:{e['id']}", "scope": "excerpt", "id": e["id"], "excerpts": [e]})
     for e in data.get("excerpts_only", []):

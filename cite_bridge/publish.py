@@ -19,10 +19,10 @@ from .derive import derive_excerpts
 from .manuscript import (
     SOURCE_CHECK_RE,
     approval_state,
-    approver_family,
     approver_key,
     approver_kind,
     evidence_hash,
+    family_label,
     fingerprint,
     heading_at,
     independence_problem,
@@ -135,8 +135,11 @@ def _masked(value, hide):
 
 
 def _who(by, hide):
-    """記録の by・kind・family。名前を出さないときは by を null にする。一覧に無い者の kind は unlisted。"""
-    return {"by": None if hide else by, "kind": approver_kind(by) or "unlisted", "family": approver_family(by)}
+    """記録の by・kind・family。名前を出さないときは by を null にする。一覧に無い者の kind は unlisted。
+
+    family はマニフェストの decided_by と同じく正規化した系統（family_label。C79）。並んだ記録から承認の内訳を検算できるようにする。
+    """
+    return {"by": None if hide else by, "kind": approver_kind(by) or "unlisted", "family": family_label(by)}
 
 
 def _date(value):
