@@ -26,6 +26,7 @@ OCR_TEXT = ("<!-- extract\npdf: ocr2020.pdf\nsha256: 0000\npages: 2\nocr_pages: 
             "extracted: 2026-10-22\n-->\n"
             "The first page has ordinary words of the study and the data.\fPage two verbatim OCR sentence here for the test.\n")
 OCR_SENTENCE = "Page two verbatim OCR sentence here for the test."
+UNMATCHED_OCR = "Page two verbatim OCR sentence lost in the scan, with garbled words nowhere else at all."  # OCR が崩した逐語の代わり
 NOISY_TEXT = "The grids are � faster in noisy rooms. Other words of the study here.\n"
 NOISY_SENTENCE = "The grids are � faster in noisy rooms."
 
@@ -138,6 +139,47 @@ class SourceReviewTest(unittest.TestCase):
         it = {x["id"]: x for x in json.loads(out)["items"]}["ocr2020#e1"]
         self.assertIsNotNone(it["page_image"])
         self.assertTrue(Path(it["page_image"]).exists())
+
+    def test_likely_page_for_unmatched_verbatim(self):
+        """照合で見つからない逐語は、断片の当たりがいちばん多く、次の頁の 2 倍以上ある頁を選ぶ（C70）。"""
+        from cite_bridge.source import Source, likely_page, locate
+        src = Source(self.dir / "refs/_txt/ocr2020.txt")
+        cases = [(UNMATCHED_OCR, 2),  # 当たりは二頁目だけ
+                 ("The first page has ordinary words, Page two verbatim OCR sentence, "
+                  "then a long garbled tail of unrelated letters nowhere in it.", None),  # 二つの頁に同じほど当たる
+                 ("Nothing of this sentence appears in the extracted text anywhere.", None)]  # 当たりが無い
+        for quote, page in cases:
+            self.assertEqual(locate(quote, src)[0], "不一致", quote)
+            self.assertEqual(likely_page(quote, src), page, quote)
+
+    @unittest.skipUnless(tb.HAS_PYMUPDF, "pymupdf が無い")
+    def test_unmatched_verbatim_gets_likely_page_image(self):
+        """照合で見つからない抜き書きにも、当たりの多い頁の画像を出し、違う頁のこともあると添える（C70）。"""
+        self.write("bridge/excerpts/ocr2020.md", excerpt("ocr2020", "e1", OCR_SENTENCE)
+                   + f"\n## e2\n逐語: {UNMATCHED_OCR}\n強さ: 観察\n要約: 要約。\n言っていないこと: なし。\n記入: test\n")
+        self.run_bridge("derive")
+        make_pdf(self.dir / "refs" / "ocr2020.pdf")
+        imgs = self.dir / "imgs"
+        code, out = self.run_bridge("review", "--source-checks", "--json", "--images", str(imgs))
+        self.assertEqual(code, 0, out)
+        it = {x["id"]: x for x in json.loads(out)["items"]}["ocr2020#e2"]
+        self.assertIn("照合で見つからない", it["reasons"])
+        self.assertEqual(it["location"], "")  # 導く欄の所在は変えない
+        self.assertTrue(it["page_image"].endswith("ocr2020_p2.png"), it["page_image"])
+        self.assertTrue(Path(it["page_image"]).exists())
+        code, md = self.run_bridge("review", "--source-checks", "--images", str(imgs))
+        self.assertIn("頁の画像（照合で見つからない。断片の当たりが多い頁（PDF 2頁目）の画像で、違う頁のこともある）:", md)
+        # 一致した逐語の画像には添えない
+        e1 = md.split("## ocr2020#e1", 1)[1].split("## ", 1)[0]
+        self.assertIn("頁の画像: ", e1)
+        note = "照合で見つからない。断片の当たりが多い頁（PDF 2頁目）の画像で、違う頁のこともある"
+        self.write("bridge/citations.md", "# 引用\n対象: manuscript.md\n\n## c001\n種類: 主張\n抜き書き: ocr2020#e1, ocr2020#e2\n"
+                   "理由: 試験\n原文との差: 一致\n記入: test\n承認: 未\n")
+        code, md = self.run_bridge("review", "--images", str(imgs))
+        self.assertEqual(code, 0, md)
+        self.assertIn(f"前後の文は頁の画像で読む（{note}）: ", md)
+        self.assertEqual(self.run_bridge("review", "--html", "-o", "r.html")[0], 0)
+        self.assertIn(f"頁の画像（要ヒューマンチェック。{note}）", (self.dir / "r.html").read_text(encoding="utf-8"))
 
     def test_source_checks_empty_when_confirmed(self):
         self.run_bridge("derive")

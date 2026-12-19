@@ -113,6 +113,39 @@ class Source:
 LEVELS = [("ws", "一致"), ("nfkc", "正規化で一致"), ("alnum", "正規化で一致（句読点・記号が異なる）")]
 
 
+def _gram_hits(quote, src):
+    """近似一致の材料。逐語を記号を除いて g 字ずつの断片にし、抽出テキストでの当たりを (正規化の位置, 断片) の並びで返す。"""
+    q, _ = normalize(quote, "alnum")
+    t, _ = src.norm("alnum")
+    g = 6 if any(is_cjk(c) for c in q) else 10
+    grams = {q[i:i + g] for i in range(max(0, len(q) - g + 1))}
+    hits = []
+    for gr in grams:
+        s = t.find(gr)
+        while s >= 0:
+            hits.append((s, gr))
+            s = t.find(gr, s + 1)
+    hits.sort()
+    return q, grams, hits, g
+
+
+def likely_page(quote, src):
+    """照合で見つからない逐語の、断片の当たりがいちばん多い頁（C70）。決められなければ None。
+
+    頁ごとに当たった断片の種類を数え、いちばん多い頁が次に多い頁の 2 倍以上のときだけ、その頁を返す。
+    導く欄（照合・所在）には使わない。頁の画像を選ぶだけに使う。
+    """
+    _, _, hits, _ = _gram_hits(quote, src)
+    _, tp = src.norm("alnum")
+    pages = {}
+    for s, gr in hits:
+        pages.setdefault(src.page_of(tp[s]), set()).add(gr)
+    ranked = sorted((len(v) for v in pages.values()), reverse=True)
+    if not ranked or (len(ranked) > 1 and ranked[0] < 2 * ranked[1]):
+        return None
+    return next(p for p, v in pages.items() if len(v) == ranked[0])
+
+
 def locate(quote, src):
     """(段階, raw の開始位置, raw の終了位置) を返す。見つからなければ位置は None。"""
     for level, label in LEVELS:
@@ -121,19 +154,10 @@ def locate(quote, src):
         k = t.find(q) if q else -1
         if k >= 0:
             return label, tp[k], tp[k + len(q) - 1] + 1
-    q, _ = normalize(quote, "alnum")
-    t, tp = src.norm("alnum")
-    g = 6 if any(is_cjk(c) for c in q) else 10
-    grams = {q[i:i + g] for i in range(max(0, len(q) - g + 1))}
+    q, grams, hits, g = _gram_hits(quote, src)
     if not grams:
         return "不一致", None, None
-    hits = []
-    for gr in grams:
-        s = t.find(gr)
-        while s >= 0:
-            hits.append((s, gr))
-            s = t.find(gr, s + 1)
-    hits.sort()
+    _, tp = src.norm("alnum")
     width = int(len(q) * 1.5) + g
     best, span, left, cnt = 0, None, 0, {}
     for right in range(len(hits)):

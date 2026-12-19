@@ -33,7 +33,7 @@ from .manuscript import (
 )
 from .judge import attach_checks
 from .propose import _sources_for, candidate_fp, load_candidates
-from .source import context, locate, section_at
+from .source import context, likely_page, locate, section_at
 from .util import find_file
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
@@ -45,9 +45,13 @@ def template(name):
 
 
 def _page_image(key, bib, src, quote, outdir):
-    """根拠の逐語がある頁を PNG にする。PDF が無ければ None。"""
+    """根拠の逐語がある頁を PNG にする。PDF が無ければ None。
+
+    照合で見つからない逐語は、断片の当たりがいちばん多い頁（likely_page、C70）を画像にする。その頁も決められなければ None。
+    """
     label, a, _ = locate(quote, src)
-    if a is None:
+    page = src.page_of(a) if a is not None else likely_page(quote, src)
+    if page is None:
         return None
     pdf = None
     for name in bib[key]["pdfs"]:
@@ -58,12 +62,21 @@ def _page_image(key, bib, src, quote, outdir):
     if pdf is None or not pdf.exists():
         return None
     import pymupdf
-    page = src.page_of(a)
     out = Path(outdir) / f"{key}_p{page}.png"
     if not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
         pymupdf.open(pdf)[page - 1].get_pixmap(dpi=150).save(out)
     return out
+
+
+UNMATCHED = "照合で見つからない"  # 要ヒューマンチェックの理由の語（derive.human_check_reasons）
+
+
+def guessed_page_note(path):
+    """照合で見つからない逐語の頁の画像に添える文（C70）。頁は画像の名前（<key>_p<頁>.png）から読む。"""
+    m = re.search(r"_p(\d+)\.png$", str(path))
+    page = f"（PDF {m.group(1)}頁目）" if m else ""
+    return f"{UNMATCHED}。断片の当たりが多い頁{page}の画像で、違う頁のこともある"
 
 
 def summaries_confirmed(evidence):
@@ -286,6 +299,7 @@ INSTRUCTIONS = ("各件の逐語が、原本（頁の画像、無ければ原本
                 "逐語が見つからないときも「違う」とし、メモにそう書く。頁と節が分かれば書く。"
                 "根拠の種類（evidence_kind）が文でないもの（表・グラフ・図）は、原本のその表や図を見て確かめ、見た表や図の番号をメモに書く。"
                 "別の所在（alternate_location）があれば、その版の頁や節でも探す。"
+                "理由に「照合で見つからない」がある件の頁の画像（page_image）は、逐語の断片の当たりが多い頁で、違う頁のこともある。"
                 "探した語（searched_terms）がある件は、原本がその話題に触れていないという不在の抜き書きである。"
                 "原本の全体でその語と話題を探し、触れていなければ「一致」（当たり hits の箇所が別の意味なら、メモにそう書く）、"
                 "触れていれば「違う」とし、メモに箇所を書く。"
@@ -361,7 +375,8 @@ def source_checks_md(data):
             out.append(f"- 別の所在: {it['alternate_location']}")
         out += [f"- 問題: {it['problem']}", f"- 記入: {it['written_by']}", ""] + quoted_md(it)
         if it["page_image"]:
-            out += [f"頁の画像: {it['page_image']}", ""]
+            note = f"（{guessed_page_note(it['page_image'])}）" if UNMATCHED in it["reasons"] else ""
+            out += [f"頁の画像{note}: {it['page_image']}", ""]
         out += [f"確かめた後: `python {tool} confirm {it['id']} --source --by <名前> --page \"…\"`", ""]
     return "\n".join(out) + "\n"
 
@@ -424,7 +439,8 @@ def review_md(data):
                            f" / 未: {e['check_problem'] or 'なし'}）")
             out += [""] + quoted_md(e)
             if e["needs_check"] and not e.get("searched_terms"):
-                out += ["要ヒューマンチェック。前後の文は頁の画像で読む" + (f": {e['image']}" if e["image"] else
+                guess = f"（{guessed_page_note(e['image'])}）" if e["image"] and e["match"] == "不一致" else ""
+                out += ["要ヒューマンチェック。前後の文は頁の画像で読む" + (f"{guess}: {e['image']}" if e["image"] else
                         "（--images で頁の画像を出せる。PDF が無ければ原本を見る）"), ""]
             out += [f"- {n}（抽出テキストのまま）: {e[k]}" for n, k in (("前", "before"), ("含む文", "sentence"), ("後", "after"))
                     if e[k]] + [""]
@@ -510,7 +526,8 @@ def review_page(data):
             h.append(f'<blockquote>{E(e["verbatim"])}</blockquote><div class="tools">')
         ref = img_ref(e["image"]) if e.get("image") else None
         if e["needs_check"] and not absent:
-            h.append(f'<details><summary>頁の画像（要ヒューマンチェック）</summary><img data-img="{E(ref)}" alt="{eid} の頁"></details>'
+            guess = f"。{guessed_page_note(e['image'])}" if ref and e["match"] == "不一致" else ""
+            h.append(f'<details><summary>頁の画像（要ヒューマンチェック{E(guess)}）</summary><img data-img="{E(ref)}" alt="{eid} の頁"></details>'
                      if ref else '<span class="mut sm">要ヒューマンチェック。前後は原本で読む</span>')
         ctx = [(n, e[k]) for n, k in (("前", "before"), ("含む文", "sentence"), ("後", "after")) if e[k]]
         if ctx:

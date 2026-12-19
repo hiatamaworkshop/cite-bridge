@@ -130,6 +130,7 @@ Rules for delegating.
 - review lays out, in this order: the sentence, the verbatim text of the evidence, location, match, check against the original, surrounding sentences, the AI's candidates (summary, what it does not say), the citation's fields, and the commands for the judgment.
   The verbatim text is read first so that the AI's candidates do not pull the judgment. Surrounding sentences are as in the extracted text, without filling in misreadings.
   For approximate, impossible or OCR evidence it says 「頁の画像で読む」 (read on the page image), and with --images the relevant PDF page is rendered as PNG.
+  For a verbatim that matching does not find, the image is the page with the most hits from fragments of the verbatim (when it has at least twice as many as the next page), with a note that it may be the wrong page. The location stays underived.
   review's md output is kept as material to hand to an AI, and for situations where the HTML cannot be opened.
 - The page where a person looks and decides is the approval HTML made by review --html (a single file that opens on its own, with page images embedded).
   On each citation's card a person enters hold, approve or return with a reason, and a mark that the summary was checked. Input is kept temporarily in the browser and finally saved as a decisions file (JSON).
