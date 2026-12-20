@@ -1,14 +1,14 @@
 {
  "format": "cite-bridge-publication/1",
- "id": "sha256-7f5ec7b822cb2dd9ed021533e8062ac57bc0fd8f693e08c083c62d56cb80cac0",
+ "id": "sha256-68cebe5964cb56d9dbc605eb591d38a1838d8770d0c4c31359cbe01262ee3838",
  "spec": {
   "fingerprint": "sha1-8",
   "identity": "sha256-jcs"
  },
  "tool": {
   "name": "cite-bridge",
-  "version": "0.10.0",
-  "sha256": "b248ff36372dd5c464aa6a99038ba233e8d27af547b7a93cc7c5565fe6b1f086",
+  "version": "0.11.0",
+  "sha256": "11cc37dadfe8a5f76abcb5a48210cac76a8652c4a65049ce615e77c521ba93c4",
   "commit": null,
   "dirty": false
  },
@@ -192,7 +192,7 @@
     "by": "reviewer",
     "kind": "model",
     "family": "other",
-    "date": "2026-12-07",
+    "date": "2026-12-20",
     "note": "別の系統の model の確認",
     "sentence_fingerprint": "e4009397",
     "evidence_fingerprint": "5d2a5395"
@@ -204,7 +204,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-07",
+    "date": "2026-12-20",
     "summary_fingerprint": "f07c7f0b"
    },
    {
@@ -212,7 +212,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-07",
+    "date": "2026-12-20",
     "summary_fingerprint": "c51593ef"
    },
    {
@@ -220,7 +220,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-07",
+    "date": "2026-12-20",
     "summary_fingerprint": "106cc165"
    }
   ],
@@ -230,7 +230,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-07",
+    "date": "2026-12-20",
     "result": "一致",
     "page": "",
     "note": null,
@@ -241,7 +241,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-07",
+    "date": "2026-12-20",
     "result": "一致",
     "page": "",
     "note": null,
@@ -252,7 +252,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-07",
+    "date": "2026-12-20",
     "result": "一致",
     "page": "",
     "note": null,
@@ -290,15 +290,15 @@
  },
  "publication": {
   "published_by": "Example Lab",
-  "published_at": "2026-12-07T13:16:25Z",
+  "published_at": "2026-12-20T02:53:55Z",
   "license": "CC-BY-4.0",
   "reference": "https://doi.org/10.9999/example.paper",
-  "checkpoint": "2026-12-07T13:16:24Z",
+  "checkpoint": "2026-12-20T02:53:54Z",
   "replaces": null,
   "people": {},
   "files": {
    "source/bridge/citations.md": {
-    "sha256": "d1d538fb94418fd858b5b662f8f53e795507ca4b4d3b4791a5a98304e9861255",
+    "sha256": "28812873b948acb90b70d4114af30be19bb22843eccde44ce63dae41cd176c15",
     "included": false
    },
    "source/bridge/bridge.toml": {
@@ -306,11 +306,11 @@
     "included": false
    },
    "source/bridge/excerpts/doe2020.md": {
-    "sha256": "68c80c5e04cc6e77393aa3701547abae8a509ed351109fcc631cc1a23ed12017",
+    "sha256": "f2e2390113914153f34d7033e65411bc3dd0ceaed0bffa029736fd76cc02f29b",
     "included": false
    },
-   "source/bridge/checkpoints/20261207T131624Z.json": {
-    "sha256": "3fc1a687ec2c65d8d3a575fca164d3b1a1107669aeea32ae258b815519690e50",
+   "source/bridge/checkpoints/20261220T025354Z.json": {
+    "sha256": "5db535b164244acae5f55adb5ac16712725ffbce654530cb198c0aa644718b47",
     "included": false
    }
   }

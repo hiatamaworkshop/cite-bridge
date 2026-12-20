@@ -167,7 +167,7 @@ When a paper discloses its use of AI, use the manifest of the submission point (
 
 ## Published package (released with the published paper)
 
-After a paper is published, you can release a package that lets others check its citations again. `publish` writes the publication JSON and copies of the source files from the submission point (the manifest). The form, and what the reading side can check again, are in SPEC.md §12.
+After a paper is published, you can release a package that lets others check its citations again. `publish` writes the publication JSON from the submission point (the manifest). The form, and what the reading side can check again, are in SPEC.md §12.
 
 ```
 python tools/cite-bridge/bridge.py publish -o <フォルダ> [--checkpoint <マニフェスト>]
@@ -183,9 +183,10 @@ python tools/cite-bridge/bridge.py publish -o <フォルダ> [--checkpoint <マ�
   `publish` reports the number and keys of sources without a DOI.
 - If you deposit the package in a repository that issues DOIs (Zenodo and the like), the package itself gets a DOI. That DOI cannot be written inside the package (it would change the ID). Write the package ID in the repository's description field, and give both the ID and the package's DOI in the paper.
 - Only citations that have a mark in the manuscript, and the excerpts they rest on, are released. Extracted text, page images, surrounding sentences, the full manuscript and the originals are not.
+- Only `publication.json` is written. The source files (citations, excerpts, settings, manifest) are not attached, because they contain surrounding sentences, excerpts no citation rests on, and remarks (only their names and fingerprints are kept).
 - Verbatim text is released by default. For sources you cannot confirm may be released, list the key (or the excerpt ID) in `withhold_verbatim`. A withheld excerpt is released as fingerprints and location only.
   Which sources' verbatim text may be released is for the person publishing to confirm. The tool does not judge.
-- With `names = "hide"`, names of approvers and checkers are not released; only whether each is a human or a model (and the model family) is. In that case no copy of the source files is attached either. `notes = "hide"` leaves out approval notes and the notes of checks against the original.
+- With `names = "hide"`, names of approvers and checkers are not released; only whether each is a human or a model (and the model family) is. In that case each `written_by` value becomes only the kind and the date. `notes = "hide"` leaves out approval notes and the notes of checks against the original.
 
 Settings go in `[publication]` in bridge.toml (the keys are listed in SPEC.md §9). `published_by` is required.
 

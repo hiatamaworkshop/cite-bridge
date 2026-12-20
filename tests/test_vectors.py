@@ -196,7 +196,7 @@ class PublicationExampleTest(unittest.TestCase):
     # ---- 境界の例 2（names = "hide"。C62）
 
     def test_hidden_names(self):
-        """names = "hide"（§12.4）。記録の by は null、記入の名前は種類に置き換わり名前の後の字（日付）は残る。元のファイルを添えない。"""
+        """names = "hide"（§12.4）。記録の by は null、記入は種類と日付だけになる。元のファイルは添えない。"""
         doc = self.docs["publication.hidden.example.json"]
         r = doc["records"]
         for name in ("approvals", "summary_checks", "source_checks"):

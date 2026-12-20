@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.10.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.11.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -457,7 +457,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.10.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.11.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -616,6 +616,9 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   It adds `searched_terms` and `hits` to each item of the request for checks against the original (§5.1), and `searched_terms` and `hits` under `derived` to the excerpts of a published package (§12.1). Every format name stays `/1`.
   An excerpt without `探した語` keeps its fingerprints and derived fields, so existing files pass the check as they are and the states of approvals and checks do not change. No migration steps are needed.
   An absence excerpt needs a human check after `derive` when a searched term has hits or the extracted text's grade is not machine-checkable; without a check against the original, `check --strict` and `checkpoint` stop.
+- 0.11.0 stops attaching the source files to a published package (every `included` in `publication.files` is false), and reduces `written_by` and `human_reading_by` under `names = "hide"` to the kind and the date (§12.4).
+  The fields of a package, the format name (`/1`) and the way the ID is made are unchanged. The fields and fingerprints of working files and the states of approvals and checks do not change either, so no migration steps are needed.
+  Under `names = "hide"`, if a value has characters other than the date after the name, writing the same set out again changes the package ID. Packages already published stay as they are (a package is not rewritten).
 
 ### Migration steps for 0.5.0
 
@@ -655,7 +658,8 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 
 - It is written only when the fingerprints in the manifest's `files` match the current files and the current check (`check --strict`) passes. Otherwise the tool lists the files that differ and refuses.
   Without `--checkpoint <manifest>`, the latest manifest in the checkpoints folder is used.
-- The folder gets the publication JSON `publication.json` and copies of the source files under `source/` (citations, excerpts, settings, manifest). Working files are not changed.
+- The folder gets only the publication JSON `publication.json`. The source files (citations, excerpts, settings, manifest) are not attached; only their names and fingerprints are kept in `publication.files`.
+  This is because the source files contain things listed below as not released. Working files are not changed.
 - Not released: extracted text, page images, surrounding sentences (前・含む文・後), excerpts no citation rests on, work sheets, drafts and candidates, decisions files, the applied record,
   return records, remarks, the contents of the classifier ledger, and the full manuscript (only the sentences that contain citations are released). Originals are not bundled.
 - The tool does not vouch for who published it (it does not sign). Writing the package ID in the paper or its supplementary material lets readers check that the package they received is the same one.
@@ -693,7 +697,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
  "publication": {"published_by": "<公開した者>", "published_at": "<UTC 時刻>", "license": null, "reference": null,
                  "checkpoint": "<もとにしたマニフェストの時刻>", "replaces": null,
                  "people": {"<名前>": {"orcid": null}},
-                 "files": {"source/<元のファイルのパス>": {"sha256": "…", "included": true}}}}
+                 "files": {"source/<元のファイルのパス>": {"sha256": "…", "included": false}}}}
 ```
 
 - Content (`content`), records of checks (`records`) and publication information (`publication`) are kept apart. The ID (§12.2) covers `format`, `spec`, `content` and `records`.
@@ -712,7 +716,8 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
   Each record carries the fingerprint at the time of the check. `kind` is the kind in the approvers list (human / model), or `unlisted` for someone not in the list or when there is no list. `family` is the model family, normalized as in `decided_by` of the manifest (NFKC, surrounding whitespace removed, case folded), or null.
   `decided_by`, `coverage` and `classifier` are copies of the manifest fields of the same names (§8). The summary-check and source-check counts in `decided_by` can exceed the listed records by the excerpts that were not released.
 - `publication.reference` points to the published paper (a DOI or URL). It is decided after the ID is written in the paper, so it sits on the side the ID does not cover.
-  `publication.files` gives the fingerprints of the source files. A file whose `included` is false is not attached (§12.3, §12.4). `publication.json` itself is not listed.
+  `publication.files` gives the fingerprints of the source files. Each name is written as a path under `source/`. The files are not attached, so `included` is false. `publication.json` itself is not listed.
+  Packages written by cite-bridge up to 0.10.0 attach copies under `source/` and have entries whose `included` is true. A reader checks either kind with `publication.json` alone.
 
 ### 12.2 Package ID
 
@@ -740,14 +745,15 @@ Verbatim text is released by default. For the sources (`doe2020`) and excerpts (
   A reader uses it to check that a string they copied from the original is the same as the author's verbatim text (the verbatim fingerprint has 32 bits, and a different string can match it).
 - An excerpt whose verbatim text is withheld still has its fingerprints, location, summary, not_said and translation. The summary and the translation are the writer's own text.
 - The searched terms of an absence excerpt are the writer's own text, so they are published even for a source listed in `withhold_verbatim`. A reader can search the same terms in their own copy of the original.
-- The excerpt file of a source that has a withheld excerpt is not attached under `source/` (`included` is false). That source's `verbatim_published` is false.
+- The `verbatim_published` of a source that has a withheld excerpt is false.
 - The evidence fingerprint of a citation that rests on a withheld excerpt cannot be recomputed from the package alone.
 
 ### 12.4 Names
 
-When the setting `names` is `hide`, `by` in the records is null and only `kind` and `family` are given. In `written_by` and `human_reading_by`, the name at the start of the value (the writer of §2.1) is replaced by the kind.
-The kind uses the same words as the keys of the manifest's `decided_by` (human / model:<family> / model / unlisted). The characters after the name (a date and so on) are kept.
-In that case `people` is empty and no source file is attached (every file carries names). When the setting `notes` is `hide`, `note` in the records is null.
+When the setting `names` is `hide`, `by` in the records is null and only `kind` and `family` are given. `written_by` and `human_reading_by` become only the kind of the name at the start of the value (the writer of §2.1) and the date in the value (the first one in the form `YYYY-MM-DD`).
+The two are separated by one space; without a date only the kind is written. The kind uses the same words as the keys of the manifest's `decided_by` (human / model:<family> / model / unlisted), and a value whose leading name cannot be read is `unlisted`.
+The characters after the name are not released, because a given name or a name in parentheses could remain there (cite-bridge up to 0.10.0 released them as they were).
+In that case `people` is empty. When the setting `notes` is `hide`, `note` in the records is null.
 
 ### 12.5 What the reading side can check again
 

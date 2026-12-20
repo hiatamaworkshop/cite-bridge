@@ -223,7 +223,11 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(self.run_bridge("review", "--html", "-o", "r.html", "--all")[0], 0)
         self.assertNotIn("確認済（test", self.read("r.html"))
 
-    def test_source_files_are_attached_and_listed(self):
+    def test_source_files_are_listed_but_not_attached(self):
+        """元のファイルは、名前と指紋だけを残して添えない。出さないとしたものが外へ出ない（C80）。"""
+        # どの引用も根拠にしていない抜き書き。公開物のどこにも出ない
+        self.write("bridge/excerpts/doe2020.md", self.read("bridge/excerpts/doe2020.md")
+                   + "\n## e9\n逐語: Participants completed the task\n強さ: 観察\n要約: 出さない要約。\n言っていないこと: 無し\n記入: test\n")
         self.checkpoint()
         doc, _ = self.publish()
         files = doc["publication"]["files"]
@@ -231,9 +235,11 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(set(files), {"source/bridge/citations.md", "source/bridge/bridge.toml", "source/bridge/excerpts/doe2020.md",
                                       f"source/bridge/checkpoints/{ckpt}"})
         for name, rec in files.items():
-            self.assertTrue(rec["included"], name)
-            self.assertEqual(hashlib.sha256((self.dir / "pub" / name).read_bytes()).hexdigest(), rec["sha256"], name)
+            self.assertFalse(rec["included"], name)
+            self.assertEqual(hashlib.sha256((self.dir / name.removeprefix("source/")).read_bytes()).hexdigest(), rec["sha256"], name)
         self.assertNotIn("publication.json", " ".join(files))
+        self.assertEqual([p.name for p in (self.dir / "pub").rglob("*") if p.is_file()], ["publication.json"])
+        self.assertNotIn("出さない要約", self.read("pub/publication.json"))
 
     # ---- 逐語を出す範囲（SPEC §12.3）
 
@@ -255,15 +261,9 @@ class PublishTest(unittest.TestCase):
                 self.assertTrue(e["derived"]["location"])
                 self.assertEqual(e["summary"], "平均12秒で課題を終えた。")  # 書き手の文は出す
                 self.assertFalse(doc["content"]["sources"][0]["verbatim_published"])
-                rec = doc["publication"]["files"]["source/bridge/excerpts/doe2020.md"]
-                self.assertFalse(rec["included"])
-                self.assertEqual(rec["sha256"], hashlib.sha256((self.dir / "bridge/excerpts/doe2020.md").read_bytes()).hexdigest())
-                self.assertFalse((self.dir / name / "source/bridge/excerpts/doe2020.md").exists())
-                # 逐語は、公開物のどのファイルにも無い（設定のファイルは添える。抜き書きのファイルは添えない）
-                for p in (self.dir / name).rglob("*"):
-                    if p.is_file():
-                        self.assertNotIn("completed the task in 12 seconds on average.", p.read_text(encoding="utf-8").replace('\\"', '"')
-                                         if p.name != "publication.json" else json.dumps([x["verbatim"] for x in doc["content"]["excerpts"]]), p)
+                # 逐語は、公開物の抜き書きに無い
+                self.assertNotIn("completed the task in 12 seconds on average.",
+                                 json.dumps([x["verbatim"] for x in doc["content"]["excerpts"]]))
                 self.assertIn("逐語を外したもの 1 件", out)
 
     # ---- 名前（SPEC §12.4）
@@ -283,15 +283,25 @@ class PublishTest(unittest.TestCase):
         text = self.read("pub/publication.json")
         for name in ("tester", '"test', "test "):
             self.assertNotIn(name, text)
-        self.assertIn("添えたファイル 0 件", out)
 
-    def test_shown_names_keep_the_date_after_the_writer(self):
-        self.write("bridge/excerpts/doe2020.md", self.read("bridge/excerpts/doe2020.md").replace("記入: test\n", "記入: test 2026-01-02\n", 1))
+    def test_hidden_names_keep_only_the_kind_and_the_date(self):
+        self.write("bridge/excerpts/doe2020.md", self.read("bridge/excerpts/doe2020.md")
+                   .replace("記入: test\n", "記入: test Secondname 2026-01-02（Thirdname）\n", 1))
         self.configure('names = "hide"\nnotes = "hide"\n')
         self.checkpoint()
         doc, _ = self.publish()
         self.assertEqual(doc["content"]["excerpts"][0]["written_by"], "model:acme 2026-01-02")
+        text = self.read("pub/publication.json")
+        for name in ("Secondname", "Thirdname"):
+            self.assertNotIn(name, text)
         self.assertIsNone(doc["records"]["approvals"][0]["note"])  # notes = hide
+
+    def test_masked_value_never_keeps_the_original_text(self):
+        """先頭の名前が読めない値（括弧で始まる）でも、元の字を出さない。名前を出すときはそのまま（C80）。"""
+        self.assertEqual(publish._masked("（山田 太郎）2026-01-02", True), "unlisted 2026-01-02")
+        self.assertEqual(publish._masked("山田 太郎", True), "unlisted")
+        self.assertEqual(publish._masked("", True), "")
+        self.assertEqual(publish._masked("山田 太郎 2026-01-02", False), "山田 太郎 2026-01-02")
 
     # ---- ID（SPEC §12.2）
 

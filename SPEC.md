@@ -5,7 +5,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 この文書は、道具が読み書きするファイルの形式の正本である。実装（bridge.py と cite_bridge/）と食い違ったときは、この文書に合わせて実装か文書を直す。
 使い方と運用の作法は SKILL.md にある。
 
-- 形式の版: 0.10.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
+- 形式の版: 0.11.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
 - 文字コードは UTF-8、改行は LF。
 - 欄名と値は日本語を正とし、英語の別名も受ける（§10）。内部では日本語にそろえる。
 
@@ -438,7 +438,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.10.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.11.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -595,6 +595,9 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   原本での確認の依頼の一件に `searched_terms` と `hits`（§5.1）、公開物の抜き書きに `searched_terms` と `derived` の `hits`（§12.1）を足した。形式名はどれも `/1` のままである。
   `探した語` の無い抜き書きは、指紋も導く欄も変わらないので、既存のファイルはそのまま検査を通り、承認と確認の状態も変わらない。移行の手順は要らない。
   不在の抜き書きは、探した語に当たりがあるか、抽出が機械で照合できる格でないと、`derive` の後に要ヒューマンチェックになり、原本での確認が無ければ `check --strict` と `checkpoint` が止まる。
+- 0.11.0 で、公開物に元のファイルを添えるのをやめ（`publication.files` の `included` はすべて false）、`names = "hide"` の記入を種類と日付だけにした（§12.4）。
+  公開物の欄、形式名（`/1`）、ID の作り方は変えていない。作業中のファイルの欄・指紋と、承認と確認の状態も変わらないので、移行の手順は要らない。
+  `names = "hide"` で記入の名前の後に日付のほかの字があると、同じ一式を書き出し直したときに公開物の ID が変わる。公開した公開物は、そのままでよい（公開物は書き換えない）。
 
 ### 0.5.0 の移行の手順
 
@@ -634,7 +637,8 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 
 - 書き出すのは、マニフェストの `files` の指紋が今のファイルと合い、今の検査（`check --strict`）を通るときだけである。合わなければ、違うファイルを出して断る。
   `--checkpoint <マニフェスト>` を省くと、チェックポイントの置き場の最新のマニフェストを使う。
-- フォルダには、公開用の JSON `publication.json` と、元のファイルの写し `source/`（引用、抜き書き、設定、マニフェスト）を書く。作業中のファイルは変えない。
+- フォルダには、公開用の JSON `publication.json` だけを書く。元のファイル（引用、抜き書き、設定、マニフェスト）は添えず、名前と指紋だけを `publication.files` に残す。
+  元のファイルは、下の出さないものを含むためである。作業中のファイルは変えない。
 - 出さないもの: 抽出テキスト、頁の画像、前後の文（前・含む文・後）、どの引用も根拠にしていない抜き書き、作業票・下書き・候補、判断ファイル、適用の記録、
   差し戻しの記録、指摘、分類器の判定の台帳の中身、原稿の全文（引用を含む文だけを出す）。原本は同梱しない。
 - 誰が公開したかは、道具は支えない（署名しない）。公開物の ID を論文の本文か補足資料に書くと、読み手は受け取った公開物が同じものかを確かめられる。
@@ -672,7 +676,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
  "publication": {"published_by": "<公開した者>", "published_at": "<UTC 時刻>", "license": null, "reference": null,
                  "checkpoint": "<もとにしたマニフェストの時刻>", "replaces": null,
                  "people": {"<名前>": {"orcid": null}},
-                 "files": {"source/<元のファイルのパス>": {"sha256": "…", "included": true}}}}
+                 "files": {"source/<元のファイルのパス>": {"sha256": "…", "included": false}}}}
 ```
 
 - 中身（`content`）、確かめた記録（`records`）、公開の情報（`publication`）を分けて持つ。ID（§12.2）に入るのは `format`・`spec`・`content`・`records` である。
@@ -691,7 +695,8 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   各記録は、確かめたときの指紋を持つ。`kind` は承認者の一覧の種類（human / model）で、一覧に無い者と一覧が無いときは `unlisted`。`family` は model の系統を、マニフェストの `decided_by` と同じく正規化した形（NFKC にそろえ、前後の空白を除き、大文字と小文字を区別しない形）で、無ければ null。
   `decided_by`・`coverage`・`classifier` は、マニフェストの同じ名前の欄の写しである（§8）。`decided_by` の要約の確認と原本での確認の数は、出さなかった抜き書きの分だけ、並んだ記録より多くなりうる。
 - `publication.reference` は、発表した論文の指し方（DOI か URL）である。論文に ID を書いた後で決まるので、ID に入らない側に置く。
-  `publication.files` は、元のファイルの指紋である。`included` が false のファイルは添えていない（§12.3、§12.4）。`publication.json` 自身は入れない。
+  `publication.files` は、元のファイルの指紋である。名前は `source/` の下のパスの形で書く。ファイルは添えないので、`included` は false である。`publication.json` 自身は入れない。
+  0.10.0 までの cite-bridge が書いた公開物は `source/` に写しを添え、`included` が true の項目がある。読む側は、どちらも `publication.json` だけで確かめる。
 
 ### 12.2 公開物の ID
 
@@ -719,14 +724,15 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   読み手は、自分で原本から写した文字列が著者の逐語と同じかを、これで確かめる（逐語の指紋は 32 ビットで、別の文字列でも合いうる）。
 - 逐語を外した抜き書きも、指紋、所在、要約、言っていないこと、訳を持つ。要約と訳は書き手の文である。
 - 不在の抜き書きの探した語は書き手の文なので、`withhold_verbatim` に挙げた文献でも出す。読み手は、手元の原本で同じ語を探し直せる。
-- 逐語を外した抜き書きのある文献の抜き書きのファイルは、`source/` に添えない（`included` が false）。その文献の `verbatim_published` は false である。
+- 逐語を外した抜き書きのある文献の `verbatim_published` は false である。
 - 逐語を外した抜き書きを根拠に持つ引用の根拠の指紋は、公開物だけでは計算し直せない。
 
 ### 12.4 名前
 
-設定の `names` が `hide` のとき、記録の `by` を null にし、`kind` と `family` だけを出す。記入（`written_by`、`human_reading_by`）は、値の先頭の名前（§2.1 の書き手）を種類に置き換える。
-種類は、マニフェストの `decided_by` のキーと同じ語（human / model:<系統> / model / unlisted）である。名前の後の字（日付など）はそのまま出す。
-このとき `people` は空にし、元のファイルは一つも添えない（どのファイルも名前を持つため）。設定の `notes` が `hide` のとき、記録の `note` を null にする。
+設定の `names` が `hide` のとき、記録の `by` を null にし、`kind` と `family` だけを出す。記入（`written_by`、`human_reading_by`）は、値の先頭の名前（§2.1 の書き手）の種類と、値の中の日付（`YYYY-MM-DD` の形の最初のもの）だけにする。
+二つの間は空白一つで、日付が無ければ種類だけである。種類は、マニフェストの `decided_by` のキーと同じ語（human / model:<系統> / model / unlisted）で、先頭の名前が読めない値は `unlisted` とする。
+名前の後の字は、姓より後ろの名前や括弧の中の名前が残りうるので出さない（0.10.0 までの cite-bridge はそのまま出した）。
+このとき `people` は空にする。設定の `notes` が `hide` のとき、記録の `note` を null にする。
 
 ### 12.5 読む側が確かめ直せること
 

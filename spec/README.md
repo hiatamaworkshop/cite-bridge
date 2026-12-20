@@ -10,7 +10,7 @@ cite-bridge でない実装（公開物を読む側の道具など）が、[SPEC
 | `vectors.json` | SPEC.md の §4（指紋）と §12.2（公開物の ID、`verbatim_sha256`）の、入力と値の例。空白の 29 字の一覧 |
 | `publication.example.json` | 公開物（`cite-bridge-publication/1`）の最小の例。通常の逐語の抜き書き 1 件と、`human` の承認 1 件。小さな一式から `publish` で書き出したもの |
 | `publication.boundaries.example.json` | 境界の例（`names = "show"`）。逐語を外した抜き書き、不在の抜き書き（探した語と当たり）、別の所在、指示の引用、model の承認を数えた内訳 |
-| `publication.hidden.example.json` | 境界の例（`names = "hide"`）。記録の `by` が null で、記入の名前が種類に置き換わる。`names` は公開物全体の設定なので、上の例とは別の公開物にした |
+| `publication.hidden.example.json` | 境界の例（`names = "hide"`）。記録の `by` が null で、記入が種類と日付になる。`names` は公開物全体の設定なので、上の例とは別の公開物にした |
 | `make_examples.py` | 上の四つを作り直す（`python spec/make_examples.py`）。SPEC.md の例を直したときと、公開物の形を変えたときに走らせる。公開物の例は日付が走らせた日になるので、ID も変わる |
 
 ## 別の実装が確かめること
@@ -30,7 +30,7 @@ cite-bridge でない実装（公開物を読む側の道具など）が、[SPEC
 - `content` の値から計算し直した指紋（逐語、要約、本文、根拠）と `verbatim_sha256` が、書いてある値と合うこと（SPEC §4、§12.3）。
 - `records` の各記録の指紋が、`content` の今の指紋と合うこと。承認の内訳（`decided_by` の `approvals` の `counted`）が、並んだ承認と合うこと（SPEC §12.5）。
 
-この例は、元のファイル（`source/`）を添えていない。`publication.files` の `included` はすべて false で、指紋だけが残っている。
+公開物は元のファイル（`source/`）を添えない（SPEC §12）。`publication.files` の `included` はすべて false で、指紋だけが残っている。
 
 `publication.boundaries.example.json` と `publication.hidden.example.json`:
 
@@ -43,6 +43,6 @@ cite-bridge でない実装（公開物を読む側の道具など）が、[SPEC
   `e5` は探した語に当たりがあり、`derived.hits` を持つ。当たりのない `e4` は空の文字列である。
 - 指示の引用（`c002`）は、`excerpts` が空、`evidence_fingerprint` が空の文字列で、`source` に書誌の key を持つ。承認の記録は並ばない。
 - `approval.count_model` が true の例では、承認（`reviewer`）が `model` で `family` が `other` であり、`decided_by` の `approvals` の `counted` が `model:other` を数える（書き手 `test` の系統 `acme` とは別）。
-- `names = "hide"` の例では、記録の `by` がすべて null、`family` と `kind` は残り、記入（`written_by`）の先頭の名前が種類（`model:acme`）に置き換わって後ろの日付は残る。`people` は空で、`publication.files` の `included` はすべて false である。
+- `names = "hide"` の例では、記録の `by` がすべて null、`family` と `kind` は残り、記入（`written_by`）は種類と日付だけ（`model:acme 2026-01-02`）になる。`people` は空である。
 
 cite-bridge の試験（`tests/test_vectors.py`）は、`vectors.json` が SPEC.md の例と同じであることと、上の項目が SPEC の文だけに従った計算で通ることを確かめている。

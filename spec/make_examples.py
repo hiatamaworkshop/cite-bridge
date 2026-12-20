@@ -71,10 +71,8 @@ def build(conf, patch, steps):
         doc = json.loads((d / "pub/publication.json").read_text(encoding="utf-8"))
     finally:
         shutil.rmtree(d, ignore_errors=True)
-    # 例には元のファイルを添えない。道具の指し方は、作った手元の状態（コミット、未コミットの変更）を持たせない
+    # 道具の指し方は、作った手元の状態（コミット、未コミットの変更）を持たせない
     doc["tool"]["commit"], doc["tool"]["dirty"] = None, False
-    for rec in doc["publication"]["files"].values():
-        rec["included"] = False
     return doc
 
 
@@ -104,7 +102,7 @@ steps += [("confirm", f"doe2020#{e}", *opt, "--by", "tester") for e in ("e1", "e
 boundaries = build(conf, patch, steps)
 write("publication.boundaries.example.json", boundaries)
 
-# 境界の例 2（names = "hide"）: 記録の by が null、記入の名前が種類に置き換わる（日付はそのまま）、元のファイルを添えない（§12.4）
+# 境界の例 2（names = "hide"）: 記録の by が null、記入が種類と日付だけになる（§12.4）
 patch = {"bridge/excerpts/doe2020.md": tb.EXCERPTS.replace("記入: test\n", "記入: test 2026-01-02\n", 1)}
 hidden = build(tb.CONFIG + APPROVERS + PUBLICATION + 'names = "hide"\n', patch, BASIC)
 write("publication.hidden.example.json", hidden)

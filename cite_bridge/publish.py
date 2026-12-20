@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""公開物の書き出し（publish）。チェックポイントの地点から、公開用の JSON と添える元のファイルを書く（SPEC §12）。
+"""公開物の書き出し（publish）。チェックポイントの地点から、公開用の JSON を書く（SPEC §12）。元のファイルは指紋だけを残して添えない。
 
 作業中のファイルは変えない。書くのは -o のフォルダだけである。
 """
@@ -8,7 +8,6 @@ import datetime
 import hashlib
 import json
 import re
-import shutil
 import sys
 from . import config as cfg
 from .bib import doi_of, grade_of, parse_bib
@@ -127,11 +126,15 @@ def manifest_mismatches(m, texts):
 
 
 def _masked(value, hide):
-    """記入の値。名前を出さないときは、先頭の名前（書き手）を種類に置き換え、残りの字はそのまま出す。"""
+    """記入の値。名前を出さないときは、先頭の名前（書き手）の種類と日付だけにする（SPEC §12.4、C80）。
+
+    名前の後の字には姓より後ろの名前や括弧の中の名前が残りうるので出さない。先頭の名前が読めない値も、元の字を出さない。
+    """
     if not hide or not value:
         return value or ""
-    name = writer_of(value)
-    return approver_key(name) + value.strip()[len(name):] if name else value
+    date = _date(value)
+    kind = approver_key(writer_of(value))
+    return f"{kind} {date}" if date else kind
 
 
 def _who(by, hide):
@@ -271,7 +274,7 @@ def build(manifest, conf, published_at):
 
 
 def _source_path(path):
-    """元のファイルを公開物の source/ の下に置くときのパス。作業フォルダの外や絶対パスは、名前だけにする。"""
+    """publication.files に元のファイルを書くときの名前（source/ の下のパス）。作業フォルダの外や絶対パスは、名前だけにする。"""
     p = Path(path)
     parts = [x for x in p.parts if x not in ("..", ".", p.anchor)]
     return "source/" + ("/".join(parts) if not p.is_absolute() and ".." not in p.parts else p.name)
@@ -295,33 +298,20 @@ def cmd_publish(args):
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     doc = build(manifest, conf, now)
 
-    # 添える元のファイル（引用・抜き書き・設定・マニフェスト）。逐語を外した文献の抜き書きは添えない。名前を出さないときは一つも添えない
-    hide = conf["names"] == "hide"
-    withheld = {e.split("#")[0] for e in conf["withhold_verbatim"]}
+    # 元のファイル（引用・抜き書き・設定・マニフェスト）は、名前と指紋だけを残して添えない。
+    # 前後の文、引用の無い抜き書き、指摘、名前など、公開物に出さないもの（§12）を含むため（C80）
     files = manifest.get("files", {})
-    listed = [(files[k]["path"], True) for k in ("citations", "config") if files.get(k)]
-    for p in files.get("excerpts", {}):
-        key = parse_blocks(Path(p))[0]["title"]
-        listed.append((p, key not in withheld))
-    listed.append((mpath.as_posix(), True))
-    copies = []
-    for path, include in listed:
-        include = include and not hide
-        name = _source_path(path)
-        doc["publication"]["files"][name] = {"sha256": _sha256(path), "included": include}
-        if include:
-            copies.append((Path(path), out / name))
+    listed = [files[k]["path"] for k in ("citations", "config") if files.get(k)]
+    listed += list(files.get("excerpts", {})) + [mpath.as_posix()]
+    for path in listed:
+        doc["publication"]["files"][_source_path(path)] = {"sha256": _sha256(path), "included": False}
     out.mkdir(parents=True, exist_ok=True)
-    for src, dst in copies:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
     (out / "publication.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     c = doc["content"]
     kept = sum(1 for e in c["excerpts"] if e["verbatim"] is None and not e["searched_terms"])  # 不在の抜き書きは逐語を持たない
     print(f"ok publish: {(out / 'publication.json').as_posix()}")
     print(f"  ID: {doc['id']}")
-    print(f"  引用 {len(c['citations'])} 件、抜き書き {len(c['excerpts'])} 件（逐語を外したもの {kept} 件）、文献 {len(c['sources'])} 件、"
-          f"添えたファイル {len(copies)} 件")
+    print(f"  引用 {len(c['citations'])} 件、抜き書き {len(c['excerpts'])} 件（逐語を外したもの {kept} 件）、文献 {len(c['sources'])} 件")
     no_doi = [s["key"] for s in c["sources"] if not s["doi"]]
     print(f"  DOI: 文献 {len(c['sources'])} 件のうち、書誌に DOI があるもの {len(c['sources']) - len(no_doi)}"
           + (f"、無いもの {len(no_doi)}（{', '.join(no_doi)}）。DOI のある文献は、書誌に書いてから書き出し直す" if no_doi else ""))

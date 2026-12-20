@@ -10,7 +10,7 @@ All are JSON and language-neutral. SPEC.md is authoritative; what is here is a m
 | `vectors.json` | Examples of inputs and values from SPEC.md §4 (fingerprints) and §12.2 (package ID, `verbatim_sha256`). The list of the 29 whitespace characters |
 | `publication.example.json` | The minimal example of a published package (`cite-bridge-publication/1`): one ordinary verbatim excerpt and one `human` approval, written by `publish` from a small set of files |
 | `publication.boundaries.example.json` | Boundary example (`names = "show"`): an excerpt with the verbatim text withheld, absence excerpts (searched terms and hits), an alternate location, a pointer citation, and a breakdown that counts a model's approval |
-| `publication.hidden.example.json` | Boundary example (`names = "hide"`): the `by` of each record is null and the name in a writer entry is replaced by its kind. `names` is a setting of the whole package, so this is a separate package from the one above |
+| `publication.hidden.example.json` | Boundary example (`names = "hide"`): the `by` of each record is null and each writer entry becomes its kind and date. `names` is a setting of the whole package, so this is a separate package from the one above |
 | `make_examples.py` | Rebuilds the four files above (`python spec/make_examples.py`). Run it when an example in SPEC.md changes and when the form of a published package changes. The dates in the package examples become the day it is run, so the IDs change too |
 
 ## What another implementation checks
@@ -30,7 +30,7 @@ All are JSON and language-neutral. SPEC.md is authoritative; what is here is a m
 - The fingerprints (verbatim, summary, sentence, evidence) and `verbatim_sha256` recomputed from the values in `content` match the values written (SPEC §4, §12.3).
 - The fingerprint in each record of `records` matches the current fingerprint in `content`. The breakdown of approvals (`counted` under `approvals` in `decided_by`) matches the listed approvals (SPEC §12.5).
 
-This example does not attach the source files (`source/`). Every `included` in `publication.files` is false, and only the fingerprints remain.
+A package does not attach the source files (`source/`; SPEC §12). Every `included` in `publication.files` is false, and only the fingerprints remain.
 
 `publication.boundaries.example.json` and `publication.hidden.example.json`:
 
@@ -43,6 +43,6 @@ Every item for `publication.example.json` above applies. In addition, these pass
   `e5` has a hit among its searched terms and carries `derived.hits`. `e4`, which has no hit, has an empty string.
 - A pointer citation (`c002`) has an empty `excerpts`, an empty-string `evidence_fingerprint`, and the bibliography key in `source`. No approval record is listed for it.
 - In the example with `approval.count_model` true, the approval (`reviewer`) is a `model` whose `family` is `other`, and `counted` under `approvals` in `decided_by` counts `model:other` (a different family from the writer `test`, whose family is `acme`).
-- In the `names = "hide"` example, every `by` in the records is null, `family` and `kind` remain, the leading name in a writer entry (`written_by`) is replaced by its kind (`model:acme`) and the date after it remains. `people` is empty, and every `included` in `publication.files` is false.
+- In the `names = "hide"` example, every `by` in the records is null, `family` and `kind` remain, a writer entry (`written_by`) becomes only the kind and the date (`model:acme 2026-01-02`). `people` is empty.
 
 The cite-bridge tests (`tests/test_vectors.py`) check that `vectors.json` is the same as the examples in SPEC.md, and that the items above pass with calculations that follow the text of SPEC alone.
