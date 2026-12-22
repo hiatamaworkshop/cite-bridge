@@ -38,6 +38,7 @@ from .source import context, likely_page, locate, section_at
 from .util import find_file
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
+REVIEW_FORMAT = "cite-bridge-review/1"  # review --json の形式名（SPEC §5.2）
 
 
 def template(name):
@@ -133,6 +134,11 @@ def model_approval_of(f, rec, fp, ev, excerpts):
     evidence = "記録が無い" if not rec.get("承認時の根拠") else ("合う" if rec["承認時の根拠"] == ev else "変わった")
     return {"by": by, "date": words[1] if len(words) > 1 else "", "note": f.get("承認の理由", ""), "why": why,
             "text": text, "evidence": evidence, "approved_text": rec.get("承認時の本文", "") if text == "変わった" else ""}
+
+
+def issues_of(issues, cid):
+    """check の指摘のうち、引用 cid に付くものを {code, text} にする（SPEC §5.2）。"""
+    return [{"code": i.code, "text": str(i)} for i in issues if getattr(i, "cid", None) == cid]
 
 
 def review_data(cids=None, images=None, include_done=False, all_orphans=False, checked=None):
@@ -233,7 +239,6 @@ def review_data(cids=None, images=None, include_done=False, all_orphans=False, c
             continue
         for e in evidence:
             add_image(e)
-        tag = f" {cid}:"
         ln_a = text.rfind("\n", 0, pos[cid]) + 1
         ln_z = text.find("\n", pos[cid])
         para = re.sub(r"\s{2,}", " ", text[ln_a:ln_z if ln_z >= 0 else len(text)]).strip()
@@ -242,8 +247,8 @@ def review_data(cids=None, images=None, include_done=False, all_orphans=False, c
                 "line": text.count("\n", 0, pos[cid]) + 1, "section": heading_at(text, pos[cid]), "sentence": sent,
                 "fields": {n: f[n] for n in ("理由", "解釈", "人の読み", "人の読みの記入", "原文との差", "引用でない句", "記入", "承認", "承認の理由",
                                              "差し戻しの理由", "指摘") if f.get(n)},
-                "errors": [e for e in checked["errors"] if tag in e],
-                "notes": [n for n in checked["notes"] if tag in n],
+                "errors": issues_of(checked["errors"], cid),
+                "notes": issues_of(checked["notes"], cid),
                 "evidence": evidence, "model_approval": mappr, "commands": {},
                 # 承認済の承認者と種類（C42）。種類と系統は一覧に無ければ null
                 "approved_by": {"by": extra, "kind": approver_kind(extra), "family": approver_family(extra)} if state == "承認済" else None}
@@ -290,7 +295,7 @@ def review_data(cids=None, images=None, include_done=False, all_orphans=False, c
         # all_orphans は、要約を確かめたものも含める（classify --eval が、引用の無い抜き書きを evidence に使うため）
         only = [e for e in (ev_of(r) for r in sorted(exc) if r not in used)
                 if all_orphans or not e.get("summary_checked") or unconfirmed_source(e)]
-    res = {"manuscript": target.as_posix(), "date": datetime.date.today().isoformat(),
+    res = {"format": REVIEW_FORMAT, "manuscript": target.as_posix(), "date": datetime.date.today().isoformat(),
            "generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "citations": items, "candidates": cands,
            "excerpts_only": only}
     attach_checks(res)  # 分類器の判定（台帳にあれば）。確認の材料に添えるだけで、承認の状態は変えない
@@ -414,7 +419,7 @@ def review_md(data):
             st += f"（{it['approved_by']['by']}" + (f"・{label}" if label else "") + "）"
         out += [f"## {it['id']}　{st}", "", f"節: {it['section']}（原稿 {it['line']} 行）", "", "本文:", "",
                 f"> {it['sentence']}", ""]
-        out += [f"- 整合の崩れ: {e}" for e in it["errors"]] + ([""] if it["errors"] else [])
+        out += [f"- 整合の崩れ: {e['text']}" for e in it["errors"]] + ([""] if it["errors"] else [])
         if it["fields"].get("差し戻しの理由"):
             out += [f"差し戻しの理由: {it['fields']['差し戻しの理由']}", ""]
         m = it.get("model_approval")
@@ -614,7 +619,7 @@ def review_page(data):
              + f'<span class="mut">{E(it["section"])}・{it["line"]} 行</span>'
              f'<button class="fold" type="button" title="畳む・開く">▾</button></header><div class="body">']
         for e in it["errors"]:
-            h.append(f'<p class="err">整合の崩れ：{E(e.split(": ", 1)[-1])}</p>')
+            h.append(f'<p class="err">整合の崩れ：{E(e["text"].split(": ", 1)[-1])}</p>')
         if f.get("差し戻しの理由"):
             h.append(f'<p class="back">差し戻しの理由：{E(f["差し戻しの理由"])}</p>')
         h.append(f'<div class="sent">{sent}<details class="inline"><summary>段落</summary><span class="para">{para}</span></details></div>')

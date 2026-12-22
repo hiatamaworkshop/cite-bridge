@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""spec/vectors.json と、公開物の例三つ（spec/publication*.example.json）を作る（C58、C62）。
+"""spec/vectors.json、公開物の例三つ（spec/publication*.example.json）、review の JSON の例（spec/review.example.json）を作る（C58、C62、C82）。
 
 使い方: python spec/make_examples.py（SPEC.md の例を直したとき、公開物の形を変えたときに走らせる）
-公開物の例は、日付（承認と確認の日、書き出しの時刻）が走らせた日になるので、走らせるたびに ID も変わる。
+公開物と review の例は、日付（承認と確認の日、書き出しの時刻）が走らせた日になるので、走らせるたびに ID も変わる。
 """
 import json
 import re
@@ -45,8 +45,11 @@ PUBLICATION = ('[publication]\npublished_by = "Example Lab"\nlicense = "CC-BY-4.
                'reference = "https://doi.org/10.9999/example.paper"\n')
 
 
-def build(conf, patch, steps):
-    """一時フォルダに一式を作り、steps（bridge.py の引数の並び）を走らせて、publish の公開物を返す。patch は {パス: 文字列}。"""
+def build(conf, patch, steps, output=None):
+    """一時フォルダに一式を作り、steps（bridge.py の引数の並び）を走らせて、publish の公開物を返す。patch は {パス: 文字列}。
+
+    output（bridge.py の引数の並び）を渡せば、公開物を書かずに、その標準出力の JSON を返す。
+    """
     d = Path(tempfile.mkdtemp())
     try:
         doe = "Doe, J. (2020). A study of things. *Journal of Things*, 1(1), 1–3."
@@ -63,9 +66,12 @@ def build(conf, patch, steps):
             r = subprocess.run([sys.executable, "-X", "utf8", str(tb.BRIDGE), *args], cwd=d, capture_output=True, text=True,
                                encoding="utf-8", env=tb.BridgeTest.clean_env())
             assert r.returncode == 0, (args, r.stdout + r.stderr)
+            return r.stdout
 
         for args in steps:
             run(*args)
+        if output:
+            return json.loads(run(*output))
         run("checkpoint", "--by", "tester")
         run("publish", "-o", "pub")
         doc = json.loads((d / "pub/publication.json").read_text(encoding="utf-8"))
@@ -106,4 +112,13 @@ write("publication.boundaries.example.json", boundaries)
 patch = {"bridge/excerpts/doe2020.md": tb.EXCERPTS.replace("記入: test\n", "記入: test 2026-01-02\n", 1)}
 hidden = build(tb.CONFIG + APPROVERS + PUBLICATION + 'names = "hide"\n', patch, BASIC)
 write("publication.hidden.example.json", hidden)
+# review の JSON の例: 未承認の主張の引用（notes）と、書誌に無い文献を指す指示の引用（errors）
+patch = {"manuscript.md": tb.MANUSCRIPT + "\nほかの研究もある（佐藤, 2001）〔c002〕。\n",
+         "bridge/citations.md": tb.CITATIONS + "\n## c002\n種類: 指示\n文献: sato2001\n"}
+review = build(tb.CONFIG + APPROVERS, patch, [("derive",)], output=("review", "--json", "--all"))
+for it in review["citations"]:  # 道具の指し方（作った手元のパス）は持たせない
+    it["commands"] = {k: [c.replace(tb.BRIDGE.as_posix(), "bridge.py") for c in v] if isinstance(v, list)
+                      else v.replace(tb.BRIDGE.as_posix(), "bridge.py") for k, v in it["commands"].items()}
+write("review.example.json", review)
+
 print("ok", basic["id"], boundaries["id"], hidden["id"], len(vectors["fingerprints"]), len(vectors["publication"]))

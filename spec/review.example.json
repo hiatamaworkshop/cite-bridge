@@ -1,0 +1,159 @@
+{
+ "format": "cite-bridge-review/1",
+ "manuscript": "manuscript.md",
+ "date": "2026-12-22",
+ "generated": "2026-12-22 22:04:35",
+ "citations": [
+  {
+   "id": "c001",
+   "kind": "主張",
+   "state": "未承認",
+   "state_detail": "",
+   "fingerprint": "e4009397",
+   "evidence_fp": "d677ee63",
+   "paragraph": "Doe らの実験では、参加者は \"completed the task in 12 seconds on average\" であった（Doe, 2020）〔c001〕。 続く文。",
+   "line": 5,
+   "section": "2.1 先行研究",
+   "sentence": "Doe らの実験では、参加者は \"completed the task in 12 seconds on average\" であった（Doe, 2020）〔c001〕。",
+   "fields": {
+    "理由": "試験",
+    "原文との差": "一致",
+    "記入": "test",
+    "承認": "未"
+   },
+   "errors": [],
+   "notes": [
+    {
+     "code": "unapproved",
+     "text": "bridge/citations.md:4 c001: 未承認（2.1 先行研究）"
+    }
+   ],
+   "evidence": [
+    {
+     "id": "doe2020#e1",
+     "verbatim": "Participants completed the task in 12 seconds on average.",
+     "location": "p.2（PDF 2頁目） / §3 Results",
+     "match": "一致",
+     "grade": "PDF所持（抽出あり）",
+     "source_check": "",
+     "secondary": "",
+     "translation": "",
+     "alternate_location": "",
+     "evidence_kind": "文",
+     "searched_terms": "",
+     "hits": "",
+     "needs_check": "",
+     "check_ok": false,
+     "check_problem": "原本での確認が無い",
+     "check_record": "",
+     "verbatim_fp": "89689c89",
+     "image": null,
+     "before": "3 Results",
+     "sentence": "",
+     "after": "No errors occurred during the study.",
+     "strength": "観察",
+     "summary": "平均12秒で課題を終えた。",
+     "not_said": "雑音の中では測っていない。",
+     "written_by": "test",
+     "summary_checked": null,
+     "summary_fp": "f07c7f0b"
+    }
+   ],
+   "model_approval": null,
+   "commands": {
+    "approve": "python bridge.py approve c001 --by tester --note \"…\"",
+    "send_back": "python bridge.py approve c001 --by tester --send-back --note \"…\"",
+    "confirm": [
+     "python bridge.py confirm doe2020#e1 --by tester"
+    ],
+    "source": []
+   },
+   "approved_by": null
+  },
+  {
+   "id": "c002",
+   "kind": "指示",
+   "state": "指示",
+   "state_detail": "sato2001",
+   "fingerprint": "64541543",
+   "evidence_fp": "da39a3ee",
+   "paragraph": "ほかの研究もある（佐藤, 2001）〔c002〕。",
+   "line": 7,
+   "section": "2.1 先行研究",
+   "sentence": "ほかの研究もある（佐藤, 2001）〔c002〕。",
+   "fields": {},
+   "errors": [
+    {
+     "code": "pointer_source_unknown",
+     "text": "bridge/citations.md:12 c002: 指示の引用は 文献 に書誌の key を書く"
+    }
+   ],
+   "notes": [],
+   "evidence": [],
+   "model_approval": null,
+   "commands": {},
+   "approved_by": null
+  }
+ ],
+ "candidates": [],
+ "excerpts_only": [
+  {
+   "id": "doe2020#e2",
+   "verbatim": "Smith (2010) reported that users prefer grids over lists.",
+   "location": "p.2（PDF 2頁目） / §2.1 Prior Systems",
+   "match": "一致",
+   "grade": "PDF所持（抽出あり）",
+   "source_check": "",
+   "secondary": "",
+   "translation": "",
+   "alternate_location": "",
+   "evidence_kind": "文",
+   "searched_terms": "",
+   "hits": "",
+   "needs_check": "",
+   "check_ok": false,
+   "check_problem": "原本での確認が無い",
+   "check_record": "",
+   "verbatim_fp": "8801b1fc",
+   "image": null,
+   "before": "2.1 Prior Systems",
+   "sentence": "",
+   "after": "Grids were faster.",
+   "strength": "観察",
+   "summary": "Smith によれば、利用者は一覧より格子を好む。",
+   "not_said": "Doe らの観察ではない。",
+   "written_by": "test",
+   "summary_checked": null,
+   "summary_fp": "b4ee7969"
+  },
+  {
+   "id": "doe2020#e3",
+   "verbatim": "grids may help in noisy settings",
+   "location": "p.3（PDF 3頁目） / §4 Discussion",
+   "match": "一致",
+   "grade": "PDF所持（抽出あり）",
+   "source_check": "",
+   "secondary": "",
+   "translation": "",
+   "alternate_location": "",
+   "evidence_kind": "文",
+   "searched_terms": "",
+   "hits": "",
+   "needs_check": "",
+   "check_ok": false,
+   "check_problem": "原本での確認が無い",
+   "check_record": "",
+   "verbatim_fp": "ad62bc77",
+   "image": null,
+   "before": "4 Discussion",
+   "sentence": "Our results suggest that grids may help in noisy settings, although we did not test noise.",
+   "after": "5 Conclusion",
+   "strength": "示唆",
+   "summary": "雑音の中で格子が役立つかもしれない。",
+   "not_said": "雑音で試してはいない。",
+   "written_by": "test",
+   "summary_checked": null,
+   "summary_fp": "d4312e17"
+  }
+ ]
+}

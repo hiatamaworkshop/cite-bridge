@@ -11,7 +11,8 @@ All are JSON and language-neutral. SPEC.md is authoritative; what is here is a m
 | `publication.example.json` | The minimal example of a published package (`cite-bridge-publication/1`): one ordinary verbatim excerpt and one `human` approval, written by `publish` from a small set of files |
 | `publication.boundaries.example.json` | Boundary example (`names = "show"`): an excerpt with the verbatim text withheld, absence excerpts (searched terms and hits), an alternate location, a pointer citation, and a breakdown that counts a model's approval |
 | `publication.hidden.example.json` | Boundary example (`names = "hide"`): the `by` of each record is null and each writer entry becomes its kind and date. `names` is a setting of the whole package, so this is a separate package from the one above |
-| `make_examples.py` | Rebuilds the four files above (`python spec/make_examples.py`). Run it when an example in SPEC.md changes and when the form of a published package changes. The dates in the package examples become the day it is run, so the IDs change too |
+| `review.example.json` | An example of the review JSON (`cite-bridge-review/1`, SPEC §5.2): an unapproved claim citation and a pointer citation to a source missing from the bibliography. Fields that are not frozen are kept as the tool printed them |
+| `make_examples.py` | Rebuilds the five files above (`python spec/make_examples.py`). Run it after changing the examples in SPEC.md, or the shape of the published package or of the review JSON. The publication examples carry the date of the run, so their IDs change too |
 
 ## What another implementation checks
 

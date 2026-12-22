@@ -153,7 +153,7 @@ Rules for delegating.
   They do not appear on citation cards, so this is where you compare the summary, what it does not say, and the strength with the original and mark them. Once a citation uses one, it is looked at again in that citation's approval.
 - Besides the judgment, the approval HTML has a 「指摘」 (remarks) field. It is for notes on the manuscript; apply adds it to the citation block's 「指摘」 (it is not part of the approval fingerprint).
   You may write only a remark and leave the judgment on hold. Write remarks on the manuscript in this field, not in the approval reason.
-- An external viewer (a diff review, for example) can read review --json and show the state on the marks in the text. The dependency is one way, viewer → bridge; the bridge does not know the viewer.
+- An external viewer (a diff review, for example) can read review --json and show the state on the marks in the text. The dependency is one way, viewer → bridge; the bridge does not know the viewer. The format is `cite-bridge-review/1`; the frozen fields and issue codes are in SPEC.md §5.2. Tell issues apart by `code`, not by `text`.
 
 ## Disclosing the use of AI
 

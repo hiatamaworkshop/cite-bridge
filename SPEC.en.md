@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.11.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.12.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -338,6 +338,70 @@ page_image: path of the PNG from --images, or null; record: the current source_c
 - An item for an absence excerpt (§2.1) has an empty string in `verbatim` and its searched terms in `searched_terms`. Its `fingerprint` is made from the searched terms (§4).
   The answer's result is `一致` when the original does not mention the topic and `違う` when it does.
 
+### 5.2 The review JSON (`cite-bridge-review/1`)
+
+Written by `review --json`. It is the form read by external displays (a diff review, for example); the tool does not read it back. By default it lists only the citations waiting for review; `--all` lists every citation.
+The example below shows only the frozen fields. The actual output has other fields too.
+
+```json
+{"format": "cite-bridge-review/1", "manuscript": "<原稿のパス>",
+ "citations": [{"id": "c001", "state": "未承認", "sentence": "<印を含む本文の文>", "fingerprint": "<本文の指紋>", "evidence_fp": "<根拠の指紋>",
+                "errors": [], "notes": [{"code": "unapproved", "text": "<check の文>"}],
+                "evidence": [{"id": "key#e1", "verbatim": "<逐語>", "searched_terms": "", "strength": "<強さ>", "summary": "<要約>",
+                              "not_said": "<言っていないこと>", "secondary": "", "translation": "", "alternate_location": "",
+                              "evidence_kind": "文", "written_by": "<記入>", "source_check": "", "summary_checked": null,
+                              "check_ok": false, "verbatim_fp": "<逐語の指紋>", "summary_fp": "<要約の指紋>"}]}]}
+```
+
+Frozen fields:
+
+- `format` and `citations` at the top level. `citations` is in manuscript order.
+- For a citation: `id`, `state` (未承認 = not approved / 承認済 = approved / 要再確認 = needs re-review / 差し戻し = sent back / 差し戻し後に直された = fixed after send-back / 指示 = pointer), `sentence`, `fingerprint` (the sentence fingerprint), `evidence_fp` (the evidence fingerprint), `errors`, `notes`, `evidence`. How fingerprints are made is in §4.
+- `code` and `text` of the elements of `errors` and `notes`. What is frozen is the name and meaning of `code`; the wording of `text` (the message of check as it is, for display) is not.
+- `id` of an element of `evidence`. When the excerpt does not exist, the element has only `id` and `missing` (true). Otherwise it has `verbatim`, `searched_terms`, `strength`, `summary`, `not_said`,
+  `secondary`, `translation`, `alternate_location`, `evidence_kind`, `written_by`, `source_check` (the value of the check against the original), `summary_checked` (the value of a valid summary confirmation, or null),
+  `check_ok` (whether the check against the original is valid), `verbatim_fp`, `summary_fp`.
+
+Fields that are not frozen (for reference; they may change without a version bump):
+
+- For a citation, `line`, `section`, `paragraph` (they move with the manuscript version) and any other field not listed above.
+- For `evidence`, values the tool derives such as `location`, `match`, `grade`, `hits`, `needs_check`, and any other field not listed above.
+- At the top level, `candidates`, `excerpts_only`, the classifier verdict fields, and any other field not listed above.
+
+The issue codes are as follows. Only issues attached to a citation block are listed here; issues about excerpts, sources, or the manuscript as a whole are printed by `check` and do not appear here.
+Adding a code is a change to the frozen range (§11.2). A reader must not fail on a code it does not know.
+
+| code | list | meaning |
+|---|---|---|
+| `duplicate_block_id` | notes | duplicate citation block ID |
+| `orphan_block` | errors | the block has no mark in the manuscript |
+| `duplicate_mark` | errors | the manuscript has the same mark more than once |
+| `invalid_kind` | errors | `種類` is outside the vocabulary |
+| `mark_only_sentence` | notes | the sentence is only the mark |
+| `pointer_source_unknown` | errors | the source of a pointer citation is not in the bibliography |
+| `pointer_key_mismatch` | errors | the key of the manuscript mark does not match `文献` |
+| `excerpt_key_mismatch` | errors | the key of the manuscript mark does not match the excerpts' source |
+| `no_excerpt` | errors | a claim citation has no excerpt |
+| `excerpt_missing` | errors | an excerpt named in `抜き書き` does not exist |
+| `field_ref_missing` | errors | an excerpt referred to by `理由` or `解釈` does not exist |
+| `empty_field` | errors | a required field is empty |
+| `human_reading_no_writer` | errors | `人の読み` has no `人の読みの記入` |
+| `human_reading_writer_not_human` | errors | the writer of `人の読み` is not a human |
+| `human_reading_no_anchor` | errors | `人の読み` points to no excerpt ID |
+| `human_reading_ref_missing` | errors | an excerpt referred to by `人の読み` does not exist |
+| `human_reading_ref_not_in_evidence` | errors | an excerpt referred to by `人の読み` is not among the citation's evidence |
+| `human_reading_writer_only` | errors | only `人の読みの記入` is present |
+| `invalid_diff` | errors | `原文との差` is outside the vocabulary |
+| `quote_not_in_verbatim` | errors | a quoted phrase in the sentence is not in the verbatim text |
+| `approval_not_counted` | notes | the approval is not counted as approved (§3.2) |
+| `unapproved` | notes | not approved |
+| `changed_after_approval` | notes | the sentence or the evidence changed after approval |
+| `sent_back` | notes | sent back, waiting for a fix |
+| `fixed_after_send_back` | notes | fixed after being sent back |
+| `approver_unlisted` | notes | the approver is not in the approver list |
+| `evidence_needs_source_check` | notes | the evidence needs a human check and has no check against the original |
+| `extrapolation` | notes | `原文との差` is extrapolation |
+
 ## 6. Making candidates
 
 Sources without a mark are turned into candidate excerpts and citations. The authoritative candidates live in `<candidates>/`, and are not put into the excerpt and citation files until a person accepts them.
@@ -457,7 +521,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.11.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.12.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -552,6 +616,7 @@ Of the shape of the data, the following, which people and other tools read and w
 - The written fields (§2.1) and record fields (§2.3) of excerpts; `対象` (target) of the citations file, and the written fields (§3.1) and record fields (§3.3) of citations. Field names (including English aliases, §10), value vocabularies and meanings.
 - How fingerprints are made (§4).
 - The shapes of the decisions file (§5), the source-check request (§5.1), the judgment ledger (§6.4) and the manifest (§8).
+- The format name and frozen fields of the review JSON, and the issue codes (§5.2).
 - The form of a published package and how its ID is made (§12). For published packages the promise of §12.6 applies, not the procedure of §11.2.
 
 The following are not frozen. They may change without a version bump.
@@ -619,6 +684,8 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
 - 0.11.0 stops attaching the source files to a published package (every `included` in `publication.files` is false), and reduces `written_by` and `human_reading_by` under `names = "hide"` to the kind and the date (§12.4).
   The fields of a package, the format name (`/1`) and the way the ID is made are unchanged. The fields and fingerprints of working files and the states of approvals and checks do not change either, so no migration steps are needed.
   Under `names = "hide"`, if a value has characters other than the date after the name, writing the same set out again changes the package ID. Packages already published stay as they are (a package is not rewritten).
+- 0.12.0 gives the review JSON the format name `cite-bridge-review/1` and fixes which fields are frozen (§5.2). The elements of a citation's `errors` and `notes` changed from a message string to `{"code", "text"}`.
+  `text` is the former message as it was. An external display that reads these lists as strings has to read `text` instead. The md and approval HTML output, the output of check, the fields and fingerprints of working files and the states of approvals and checks are unchanged, so no migration steps are needed.
 
 ### Migration steps for 0.5.0
 

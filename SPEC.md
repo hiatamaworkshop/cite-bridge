@@ -5,7 +5,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 この文書は、道具が読み書きするファイルの形式の正本である。実装（bridge.py と cite_bridge/）と食い違ったときは、この文書に合わせて実装か文書を直す。
 使い方と運用の作法は SKILL.md にある。
 
-- 形式の版: 0.11.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
+- 形式の版: 0.12.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
 - 文字コードは UTF-8、改行は LF。
 - 欄名と値は日本語を正とし、英語の別名も受ける（§10）。内部では日本語にそろえる。
 
@@ -324,6 +324,70 @@ extracted: <YYYY-MM-DD>
 - 不在の抜き書き（§2.1）の一件は、`verbatim` が空の文字列で、`searched_terms` に探した語を持つ。`fingerprint` は探した語から作る（§4）。
   答えの result は、原本が触れていなければ `一致`、触れていれば `違う` である。
 
+### 5.2 review の JSON（`cite-bridge-review/1`）
+
+`review --json` が書く。外の表示（差分のレビュー等）が読む形で、道具はこれを読み返さない。既定は確認待ちの引用だけで、`--all` はすべての引用を並べる。
+下は固める欄だけの例である。実際の出力はほかの欄も持つ。
+
+```json
+{"format": "cite-bridge-review/1", "manuscript": "<原稿のパス>",
+ "citations": [{"id": "c001", "state": "未承認", "sentence": "<印を含む本文の文>", "fingerprint": "<本文の指紋>", "evidence_fp": "<根拠の指紋>",
+                "errors": [], "notes": [{"code": "unapproved", "text": "<check の文>"}],
+                "evidence": [{"id": "key#e1", "verbatim": "<逐語>", "searched_terms": "", "strength": "<強さ>", "summary": "<要約>",
+                              "not_said": "<言っていないこと>", "secondary": "", "translation": "", "alternate_location": "",
+                              "evidence_kind": "文", "written_by": "<記入>", "source_check": "", "summary_checked": null,
+                              "check_ok": false, "verbatim_fp": "<逐語の指紋>", "summary_fp": "<要約の指紋>"}]}]}
+```
+
+固める欄:
+
+- 最上位の `format` と `citations`。`citations` は原稿の順に並ぶ。
+- 引用の `id`、`state`（未承認 / 承認済 / 要再確認 / 差し戻し / 差し戻し後に直された / 指示）、`sentence`、`fingerprint`（本文の指紋）、`evidence_fp`（根拠の指紋）、`errors`、`notes`、`evidence`。指紋の作り方は §4。
+- `errors` と `notes` の要素の `code` と `text`。固めるのは `code` の名前と意味で、`text`（check の文そのまま。表示用）の文言は固めない。
+- `evidence` の要素の `id`。抜き書きが無いときは `id` と `missing`（true）だけを持つ。あるときは `verbatim`、`searched_terms`、`strength`、`summary`、`not_said`、
+  `secondary`、`translation`、`alternate_location`、`evidence_kind`、`written_by`、`source_check`（原本での確認の値）、`summary_checked`（有効な要約の確認の値、無ければ null）、
+  `check_ok`（原本での確認が有効か）、`verbatim_fp`、`summary_fp`。
+
+固めない欄（参考。版を上げずに変えることがある）:
+
+- 引用の `line`・`section`・`paragraph`（原稿の版で動く）、ほかの上に挙げない欄。
+- `evidence` の `location`・`match`・`grade`・`hits`・`needs_check` などの道具が導く値と、ほかの上に挙げない欄。
+- 最上位の `candidates`・`excerpts_only` と、分類器の判定の欄、ほかの上に挙げない欄。
+
+指摘のコードは次のとおりである。並ぶのは引用のブロックに付く指摘だけで、抜き書き・文献・原稿全体の指摘は `check` が出し、ここには出ない。
+コードを足すのは固めた範囲の変更である（§11.2）。読む側は、知らないコードがあっても止まらないこと。
+
+| code | 並び | 意味 |
+|---|---|---|
+| `duplicate_block_id` | notes | 引用のブロックの ID が重複している |
+| `orphan_block` | errors | ブロックの印が原稿に無い |
+| `duplicate_mark` | errors | 原稿に同じ印が二箇所以上ある |
+| `invalid_kind` | errors | 種類が語彙の外 |
+| `mark_only_sentence` | notes | 本文が印だけ |
+| `pointer_source_unknown` | errors | 指示の引用の文献が書誌に無い |
+| `pointer_key_mismatch` | errors | 原稿の印の key と文献が合わない |
+| `excerpt_key_mismatch` | errors | 原稿の印の key と抜き書きの文献が合わない |
+| `no_excerpt` | errors | 主張の引用に抜き書きが無い |
+| `excerpt_missing` | errors | 抜き書きの欄が指す抜き書きが無い |
+| `field_ref_missing` | errors | 理由か解釈が指す抜き書きが無い |
+| `empty_field` | errors | 要る欄が空 |
+| `human_reading_no_writer` | errors | 人の読みに記入が無い |
+| `human_reading_writer_not_human` | errors | 人の読みの記入者が人でない |
+| `human_reading_no_anchor` | errors | 人の読みが抜き書きの ID を指していない |
+| `human_reading_ref_missing` | errors | 人の読みが指す抜き書きが無い |
+| `human_reading_ref_not_in_evidence` | errors | 人の読みが指す抜き書きが引用の根拠に無い |
+| `human_reading_writer_only` | errors | 人の読みの記入だけがある |
+| `invalid_diff` | errors | 原文との差が語彙の外 |
+| `quote_not_in_verbatim` | errors | 本文の引用符の中の句が逐語に無い |
+| `approval_not_counted` | notes | 承認を承認済に数えない（§3.2） |
+| `unapproved` | notes | 未承認 |
+| `changed_after_approval` | notes | 承認の後に本文か根拠が変わった（要再確認） |
+| `sent_back` | notes | 差し戻し。直すのを待っている |
+| `fixed_after_send_back` | notes | 差し戻しの後に直された |
+| `approver_unlisted` | notes | 承認者が一覧に無い |
+| `evidence_needs_source_check` | notes | 根拠が要ヒューマンチェックで、原本での確認が無い |
+| `extrapolation` | notes | 原文との差が外挿 |
+
 ## 6. 候補づくり
 
 印の無い出典を、抜き書きと引用の候補にする。候補の正本は `<candidates>/` に置き、人が受け入れるまで抜き書きと引用のファイルには入れない。
@@ -438,7 +502,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.11.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.12.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -531,6 +595,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 - 抜き書きの書く欄（§2.1）と記録の欄（§2.3）、引用のファイルの `対象` と、引用の書く欄（§3.1）と記録の欄（§3.3）。欄の名前（英語の別名を含む。§10）、値の語彙、意味。
 - 指紋の作り方（§4）。
 - 判断ファイル（§5）、原本での確認の依頼（§5.1）、判定の台帳（§6.4）、マニフェスト（§8）の形。
+- review の JSON の形式名と固める欄、指摘のコード（§5.2）。
 - 公開物の形と ID の作り方（§12）。公開物には §11.2 の手順ではなく、§12.6 の約束が当たる。
 
 次のものは固めない。版を上げずに変えることがある。
@@ -598,6 +663,8 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 - 0.11.0 で、公開物に元のファイルを添えるのをやめ（`publication.files` の `included` はすべて false）、`names = "hide"` の記入を種類と日付だけにした（§12.4）。
   公開物の欄、形式名（`/1`）、ID の作り方は変えていない。作業中のファイルの欄・指紋と、承認と確認の状態も変わらないので、移行の手順は要らない。
   `names = "hide"` で記入の名前の後に日付のほかの字があると、同じ一式を書き出し直したときに公開物の ID が変わる。公開した公開物は、そのままでよい（公開物は書き換えない）。
+- 0.12.0 で、review の JSON に形式名 `cite-bridge-review/1` を付け、固める欄を決めた（§5.2）。引用の `errors`・`notes` の要素を、文の文字列から `{"code", "text"}` に変えた。
+  `text` は前の文のままである。この並びを文字列として読む外の表示は、`text` を読むように直す。md と承認の HTML の表示、check の出力、作業中のファイルの欄・指紋と、承認と確認の状態は変わらないので、移行の手順は要らない。
 
 ### 0.5.0 の移行の手順
 

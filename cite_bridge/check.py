@@ -38,6 +38,18 @@ from .propose import load_candidates
 from .source import is_cjk, normalize
 
 
+class CitationIssue(str):
+    """引用のブロックに付く指摘。文字列としては check が出す文そのままで、review の JSON に出すコードと引用の ID を持つ。
+
+    コードは SPEC §5.2 の一覧と同じにする（tests/test_review_json.py が比べる）。文は直してよいが、コードは固めた範囲である。
+    """
+
+    def __new__(cls, code, cid, text):
+        self = super().__new__(cls, text)
+        self.code, self.cid = code, cid
+        return self
+
+
 def run_check():
     """整合の検査。表示も終了もせず、結果を辞書で返す（check と checkpoint が使う）。"""
     bib = parse_bib()
@@ -213,45 +225,52 @@ def run_check():
             cid = b["id"]
             w = f"{cfg.CIT.as_posix()}:{b['line']} {cid}"
             block_ids.add(cid)
+
+            def err(code, message):
+                errors.append(CitationIssue(code, cid, f"{w}: {message}"))
+
+            def note(code, message):
+                notes.append(CitationIssue(code, cid, f"{w}: {message}"))
+
             f = b["fields"]
             again = cid in first_line  # 二つ目からのブロック。検査は続けるが、集計と承認者の数には入れない（ID ごとに一度）
             if again:  # 確認待ち。書き込みは両方のブロックを避ける（approve.py の _citation_now）
-                notes.append(f"{w}: 引用のブロックの ID の重複（先は {first_line[cid]} 行）")
+                note("duplicate_block_id", f"引用のブロックの ID の重複（先は {first_line[cid]} 行）")
             else:
                 first_line[cid] = b["line"]
             if cid not in ids_in_text:
-                errors.append(f"{w}: 原稿に〔{cid}〕が無い（孤児のブロック）")
+                err("orphan_block", f"原稿に〔{cid}〕が無い（孤児のブロック）")
                 continue
             if len(ids_in_text[cid]) > 1:
-                errors.append(f"{w}: 原稿に〔{cid}〕が{len(ids_in_text[cid])}箇所ある")
+                err("duplicate_mark", f"原稿に〔{cid}〕が{len(ids_in_text[cid])}箇所ある")
             kind = f.get("種類", "")
             if kind not in KINDS:
-                errors.append(f"{w}: 種類は 指示 か 主張")
+                err("invalid_kind", "種類は 指示 か 主張")
                 continue
             sent = sentence_at(text, ids_in_text[cid][0])
             fp = fingerprint(sent)
             if not again and not re.sub(r"\s", "", unmark(sent)):  # 本文の指紋も引用符の照合も、空の本文には働かない（C69）
-                notes.append(f"{w}: 本文が印だけの引用（印は文の終わりの「。」より前に置く）")
+                note("mark_only_sentence", "本文が印だけの引用（印は文の終わりの「。」より前に置く）")
             if kind == "指示":
                 if f.get("文献") not in bib:
-                    errors.append(f"{w}: 指示の引用は 文献 に書誌の key を書く")
+                    err("pointer_source_unknown", "指示の引用は 文献 に書誌の key を書く")
                 if cid in keys_in_text and f.get("文献") not in keys_in_text[cid]:
-                    errors.append(f"{w}: 原稿の印の key {sorted(keys_in_text[cid])} と 文献 '{f.get('文献')}' が合わない")
+                    err("pointer_key_mismatch", f"原稿の印の key {sorted(keys_in_text[cid])} と 文献 '{f.get('文献')}' が合わない")
                 if not again:
                     counts["指示"] += 1
                 continue
             refs = [r.strip() for r in f.get("抜き書き", "").split(",") if r.strip()]
             if cid in keys_in_text and not ({r.split("#")[0] for r in refs} & keys_in_text[cid]):
-                errors.append(f"{w}: 原稿の印の key {sorted(keys_in_text[cid])} と抜き書きの文献が合わない")
+                err("excerpt_key_mismatch", f"原稿の印の key {sorted(keys_in_text[cid])} と抜き書きの文献が合わない")
             if not refs:
-                errors.append(f"{w}: 主張の引用は 抜き書き が要る")
+                err("no_excerpt", "主張の引用は 抜き書き が要る")
             for r in refs:
                 if r not in excerpts:
                     parts = [p.strip() for p in re.split("[、，]", r) if p.strip()]
                     hint = ""  # 区切りを間違えた並びは、そうと分かる文にする（C68）
                     if parts != [r] and parts and all(p in excerpts for p in parts):
                         hint = "（区切りは「, 」。「、」や「，」では分かれない）"
-                    errors.append(f"{w}: 抜き書き '{r}' が無い{hint}")
+                    err("excerpt_missing", f"抜き書き '{r}' が無い{hint}")
                     continue
                 sec = excerpts[r].get("孫引き", "")
                 if sec:  # 原典が他の文献の主張を紹介している逐語を、主張として引いている（§6.3）
@@ -262,29 +281,29 @@ def run_check():
             for name in ("理由", "解釈"):
                 for shown, cands in refs_in(f.get(name, ""), ref_keys):
                     if not any(c in excerpts for c in cands):
-                        errors.append(f"{w}: {name}が指す抜き書き '{shown}' が無い")
+                        err("field_ref_missing", f"{name}が指す抜き書き '{shown}' が無い")
             for name in ("理由", "原文との差", "記入"):
                 if not f.get(name):
-                    errors.append(f"{w}: 欄 '{name}' が空")
+                    err("empty_field", f"欄 '{name}' が空")
             # 人の読み：原文の語でない読みを、人が本文へ入れるときの欄。AI は書けず、この引用の抜き書きを根拠として ID で指す（§16.2 の 7）
             if f.get("人の読み"):
                 by = f.get("人の読みの記入", "").split()
                 if not by:
-                    errors.append(f"{w}: 人の読みには 人の読みの記入（書いた人と日付）が要る")
+                    err("human_reading_no_writer", "人の読みには 人の読みの記入（書いた人と日付）が要る")
                 elif cfg.APPROVERS and cfg.APPROVERS.get(by[0]) != "human":
-                    errors.append(f"{w}: 人の読みの記入者 '{by[0]}' は人（approvers の human）でない")
+                    err("human_reading_writer_not_human", f"人の読みの記入者 '{by[0]}' は人（approvers の human）でない")
                 anchors = refs_in(f["人の読み"], ref_keys)
                 if not anchors:
-                    errors.append(f"{w}: 人の読みが抜き書きの ID（e6 や key#e6）を指していない。根拠の抜き書きを ID で示す")
+                    err("human_reading_no_anchor", "人の読みが抜き書きの ID（e6 や key#e6）を指していない。根拠の抜き書きを ID で示す")
                 for shown, cands in anchors:
                     if not any(c in excerpts for c in cands):
-                        errors.append(f"{w}: 人の読みが指す抜き書き '{shown}' が無い")
+                        err("human_reading_ref_missing", f"人の読みが指す抜き書き '{shown}' が無い")
                     elif not any(c in refs for c in cands):
-                        errors.append(f"{w}: 人の読みが指す抜き書き '{shown}' がこの引用の抜き書きに無い（根拠に足す）")
+                        err("human_reading_ref_not_in_evidence", f"人の読みが指す抜き書き '{shown}' がこの引用の抜き書きに無い（根拠に足す）")
             elif f.get("人の読みの記入"):
-                errors.append(f"{w}: 人の読みの記入だけがある（人の読みを書く）")
+                err("human_reading_writer_only", "人の読みの記入だけがある（人の読みを書く）")
             if f.get("原文との差") and f["原文との差"] not in DIFFS:
-                errors.append(f"{w}: 原文との差は {sorted(DIFFS)} のどれか")
+                err("invalid_diff", f"原文との差は {sorted(DIFFS)} のどれか")
             # 本文の引用符の中の文字列は、指している抜き書きの逐語に含まれていること
             # 引用符の中でも原文の逐語でない句（コマンドの言い方、UI の文字列の一例等）は、人が「引用でない句」に挙げて外す
             not_quotes = [x.strip() for x in re.sub(r"（[^（）]*）|\([^()]*\)$", "", f.get("引用でない句", "")).split(cfg.NOT_QUOTE_SEP)
@@ -297,36 +316,36 @@ def run_check():
                 pool = [excerpts[r]["逐語"] for r in refs if excerpts.get(r, {}).get("逐語")]  # 不在の抜き書きは逐語を持たない
                 same = [p for p in pool if any(is_cjk(c) for c in p) == qcjk]
                 if same and not any(normalize(q, "alnum")[0] in normalize(p, "alnum")[0] for p in same):
-                    errors.append(f"{w}: 本文の引用「{q[:30]}…」が抜き書きの逐語に無い")
+                    err("quote_not_in_verbatim", f"本文の引用「{q[:30]}…」が抜き書きの逐語に無い")
             state, extra = approval_state(f, b.get("records", {}), fp, evidence_hash(refs, excerpts, f.get("人の読み", "")))
             uncounted = uncounted_approval(state, extra, f, excerpts)  # §2.1 の条件 3 と §3.2。書き手と独立でない model と model の承認は確認待ち（C18、C41）
             if uncounted:
-                notes.append(f"{w}: 承認を数えない（{uncounted}）")
+                note("approval_not_counted", f"承認を数えない（{uncounted}）")
                 state = "未承認"
                 if not again:
                     tally("approvals", "uncounted", uncounted_code(extra, f, excerpts))
             if not again:
                 counts[state] = counts.get(state, 0) + 1
             if state == "未承認":
-                notes.append(f"{w}: 未承認（{heading_at(text, ids_in_text[cid][0])}）")
+                note("unapproved", f"未承認（{heading_at(text, ids_in_text[cid][0])}）")
             elif state == "要再確認":
-                notes.append(f"{w}: 承認の後に{extra}が変わった。要再確認")
+                note("changed_after_approval", f"承認の後に{extra}が変わった。要再確認")
             elif state == "差し戻し":
-                notes.append(f"{w}: 差し戻し。書き手が直すのを待っている（{extra}）")
+                note("sent_back", f"差し戻し。書き手が直すのを待っている（{extra}）")
             elif state == "差し戻し後に直された":
-                notes.append(f"{w}: 差し戻しの後に直された。確認を待っている（差し戻しの理由: {extra}）")
+                note("fixed_after_send_back", f"差し戻しの後に直された。確認を待っている（差し戻しの理由: {extra}）")
             else:
                 if not again:
                     approvers[extra] = approvers.get(extra, 0) + 1
                     tally("approvals", "counted", approver_key(extra))
                 if cfg.APPROVERS and extra not in cfg.APPROVERS:
-                    notes.append(f"{w}: 承認者 '{extra}' は承認者の一覧に無い")
+                    note("approver_unlisted", f"承認者 '{extra}' は承認者の一覧に無い")
             for r in refs:
                 _, ok, reason = states.get(r, ("", False, ""))
                 if reason and not ok:
-                    notes.append(f"{w}: 根拠 {r} は要ヒューマンチェック（{reason}）で、原本での確認が無い")
+                    note("evidence_needs_source_check", f"根拠 {r} は要ヒューマンチェック（{reason}）で、原本での確認が無い")
             if f.get("原文との差") == "外挿":
-                notes.append(f"{w}: 外挿。本文に限定を付けるか、自分の主張として書き直す")
+                note("extrapolation", "外挿。本文に限定を付けるか、自分の主張として書き直す")
         for cid in ids_in_text:
             if cid not in block_ids:
                 errors.append(f"{target}: 〔{cid}〕に対応するブロックが無い")
