@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.12.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.13.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -521,7 +521,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.12.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.13.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -686,6 +686,8 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   Under `names = "hide"`, if a value has characters other than the date after the name, writing the same set out again changes the package ID. Packages already published stay as they are (a package is not rewritten).
 - 0.12.0 gives the review JSON the format name `cite-bridge-review/1` and fixes which fields are frozen (§5.2). The elements of a citation's `errors` and `notes` changed from a message string to `{"code", "text"}`.
   `text` is the former message as it was. An external display that reads these lists as strings has to read `text` instead. The md and approval HTML output, the output of check, the fields and fingerprints of working files and the states of approvals and checks are unchanged, so no migration steps are needed.
+- 0.13.0 limits the excerpt files listed in a package's `publication.files` to those of sources in `content.sources` (§12.1), because a file name is a source key and revealed sources that are not cited.
+  The package fields, the format name (`/1`) and the way the ID is made are unchanged (`publication.files` is not part of the ID). Fields and fingerprints of the working files and the states of approvals and checks are unchanged, so no migration is needed. Packages already published stay as they are.
 
 ### Migration steps for 0.5.0
 
@@ -725,9 +727,9 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 
 - It is written only when the fingerprints in the manifest's `files` match the current files and the current check (`check --strict`) passes. Otherwise the tool lists the files that differ and refuses.
   Without `--checkpoint <manifest>`, the latest manifest in the checkpoints folder is used.
-- The folder gets only the publication JSON `publication.json`. The source files (citations, excerpts, settings, manifest) are not attached; only their names and fingerprints are kept in `publication.files`.
+- The folder gets only the publication JSON `publication.json`. The source files (citations, excerpts, settings, manifest) are not attached; only their names and fingerprints are kept in `publication.files` (which excerpt files are kept is in §12.1).
   This is because the source files contain things listed below as not released. Working files are not changed.
-- Not released: extracted text, page images, surrounding sentences (前・含む文・後), excerpts no citation rests on, work sheets, drafts and candidates, decisions files, the applied record,
+- Not released: extracted text, page images, surrounding sentences (前・含む文・後), excerpts no citation rests on, the names and fingerprints of excerpt files of sources not in `content.sources`, work sheets, drafts and candidates, decisions files, the applied record,
   return records, remarks, the contents of the classifier ledger, and the full manuscript (only the sentences that contain citations are released). Originals are not bundled.
 - The tool does not vouch for who published it (it does not sign). Writing the package ID in the paper or its supplementary material lets readers check that the package they received is the same one.
 
@@ -784,6 +786,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
   `decided_by`, `coverage` and `classifier` are copies of the manifest fields of the same names (§8). The summary-check and source-check counts in `decided_by` can exceed the listed records by the excerpts that were not released.
 - `publication.reference` points to the published paper (a DOI or URL). It is decided after the ID is written in the paper, so it sits on the side the ID does not cover.
   `publication.files` gives the fingerprints of the source files. Each name is written as a path under `source/`. The files are not attached, so `included` is false. `publication.json` itself is not listed.
+  Only the excerpt files of sources in `content.sources` are listed (a file name is a source key, so this keeps other sources from showing; cite-bridge up to 0.12.0 listed all of them).
   Packages written by cite-bridge up to 0.10.0 attach copies under `source/` and have entries whose `included` is true. A reader checks either kind with `publication.json` alone.
 
 ### 12.2 Package ID

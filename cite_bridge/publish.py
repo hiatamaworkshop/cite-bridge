@@ -302,7 +302,9 @@ def cmd_publish(args):
     # 前後の文、引用の無い抜き書き、指摘、名前など、公開物に出さないもの（§12）を含むため（C80）
     files = manifest.get("files", {})
     listed = [files[k]["path"] for k in ("citations", "config") if files.get(k)]
-    listed += list(files.get("excerpts", {})) + [mpath.as_posix()]
+    # 抜き書きのファイル名は文献の key なので、content.sources に無い文献のファイルは載せない（C83）
+    public = {s["key"] for s in doc["content"]["sources"]}
+    listed += [p for p in files.get("excerpts", {}) if parse_blocks(Path(p))[0]["title"] in public] + [mpath.as_posix()]
     for path in listed:
         doc["publication"]["files"][_source_path(path)] = {"sha256": _sha256(path), "included": False}
     out.mkdir(parents=True, exist_ok=True)

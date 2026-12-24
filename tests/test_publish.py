@@ -241,6 +241,22 @@ class PublishTest(unittest.TestCase):
         self.assertEqual([p.name for p in (self.dir / "pub").rglob("*") if p.is_file()], ["publication.json"])
         self.assertNotIn("出さない要約", self.read("pub/publication.json"))
 
+    def test_files_of_uncited_sources_are_not_listed(self):
+        """公開物に出ない文献の抜き書きのファイルは、名前（文献の key）も指紋も載せない（C83）。指示の引用の文献は載せる。"""
+        unit = "\n## e1\n逐語: 状況は改善する可能性をもつ．\n強さ: 示唆\n要約: 改善するかもしれない。\n言っていないこと: 無し\n記入: test\n"
+        self.write("bridge/excerpts/yamada2002.md", "# yamada2002\n" + unit)
+        self.checkpoint()
+        doc, _ = self.publish()
+        files = doc["publication"]["files"]
+        self.assertIn("source/bridge/excerpts/doe2020.md", files)
+        self.assertNotIn("yamada2002", self.read("pub/publication.json"))
+        # 同じ文献を指示の引用で指すと content.sources に出るので、ファイルも載る
+        self.write("manuscript.md", self.read("manuscript.md") + "\n詳しくは山田を参照（山田, 2002）〔c002〕。\n")
+        self.write("bridge/citations.md", self.read("bridge/citations.md") + "\n## c002\n種類: 指示\n文献: yamada2002\n")
+        self.assertEqual(self.run_bridge("checkpoint", "--by", "tester")[0], 0)
+        doc, _ = self.publish("pub2")
+        self.assertIn("source/bridge/excerpts/yamada2002.md", doc["publication"]["files"])
+
     # ---- 逐語を出す範囲（SPEC §12.3）
 
     def test_withheld_verbatim(self):
