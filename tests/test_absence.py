@@ -106,6 +106,18 @@ class AbsenceTest(unittest.TestCase):
         self.run_bridge("derive")
         self.assertIn("doe2020#e4: 要ヒューマンチェック（探した語に当たりがある）。確かめた後に探した語が変わった", self.run_bridge("check")[1])
 
+    def test_unreadable_extraction_needs_a_human_check(self):
+        """読めない字の多い抽出（診断 4）では、当たりが無くても人の確認を要る（C81）。"""
+        self.write("refs/_txt/doe2020.txt", tb.PAPER + "\ue000" * 50 + "\n")
+        self.add(NO_HIT)
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        b = self.block()
+        self.assertIn("@照合: 当たりなし", b)
+        self.assertIn("@要ヒューマンチェック: 抽出に読めない字", b)
+        code, out = self.run_bridge("check")
+        self.assertEqual(code, 0, out)  # ERROR は増やさない
+        self.assertIn("doe2020#e4: 要ヒューマンチェック（抽出に読めない字）", out)
+
     def test_many_hits_show_the_first_three(self):
         self.add("grids、latency")  # 2 頁目に 2 回、3 頁目に本文で 1 回と参考文献の題で 1 回。latency は無い
         self.run_bridge("derive")

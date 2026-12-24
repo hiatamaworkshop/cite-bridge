@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.13.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.14.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -141,7 +141,7 @@ Web 写し（保存あり）/ Web 資料（写しなし）/ 未入手 / 書誌�
 web copy (saved) / web source (no copy) / not obtained / not in bibliography).
 Only "抽出あり" (extracted) and "Web 写し" (web copy) can be matched by machine. An OCR extraction is marked by the header `<!-- ocr`, and its matches are often approximate.
 An OCR text layer (an extraction containing pages listed in the header's ocr_pages) is not counted as machine-checkable either.
-Whether an extraction is readable (garbled extraction, etc.) is judged from the body alone; the language of the bibliography line is not used. If Japanese characters make up 20% or more, it is taken as readable Japanese text;
+Whether an extraction is readable (garbled extraction, etc.) is judged from the body alone; the language of the bibliography line is not used. If Japanese characters (only kana and kanji are counted here, not full-width symbols or alphanumerics) make up 20% or more, it is taken as readable Japanese text;
 otherwise the letters in Latin-script words (accented Latin letters included) must make up 20% or more of the body, and the share of frequent English words (including those added with `detect.common_words`) must also be high enough (whitespace is not counted).
 The PDF name in the bibliography and the names of the extracted text and the PDF in the folders are compared after normalizing to Unicode NFC.
 
@@ -181,6 +181,7 @@ Only breakages of extracted text with a known fix are diagnosed. Web copies and 
 - Diagnoses 1 and 3 are given only when the PDF is in the folder.
 - Only when there is a diagnosis, `@抽出の診断: <messages joined with 「；」>` is written among the derived fields of the excerpt (English alias extraction_diagnosis). It also appears in grade and in the propose worksheet.
 - Characters of diagnosis 4 that fall within the verbatim range become the human-check reason 「逐語の範囲に読めない字」 (unreadable characters within the verbatim range, §2.2).
+- An absence excerpt of a source with diagnosis 4 gets the human-check reason 「抽出に読めない字」 (unreadable characters in the extraction) wherever those characters are (§2.2).
 
 ## 3. Citations
 
@@ -521,7 +522,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.13.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.14.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -560,7 +561,7 @@ A template is in the "設定" (Settings) section of SKILL.md. The table lists th
 | output | language | Language of the names of derived fields (ja / en) |
 | section_kinds | <kind> = [words] | Adds words for section kinds |
 | detect | common_words | Adds frequent words used to see whether an extraction is readable |
-| approvers | <name> = human / model / model:<family> | Who can approve, and their kind. For a model, write its family (the provider and so on, e.g. `model:anthropic`), used to see independence from the writer (condition 3 of §2.1). List the writers of excerpts and citations too. If omitted, names are not checked. Only approvals by human approvers count as approved for citations (approval.count_model also counts models; §3.2) |
+| approvers | <name> = human / model / model:<family> | Who can approve, and their kind. For a model, write its family (the provider and so on, e.g. `model:anthropic`), used to see independence from the writer (condition 3 of §2.1). The family is written in ASCII, and the tool stops otherwise (it becomes a key in a published package; §12.2). List the writers of excerpts and citations too. If omitted, names are not checked. Only approvals by human approvers count as approved for citations (approval.count_model also counts models; §3.2) |
 | approval | count_model | If true, an approval of a citation by a model independent of the writer counts as approved (default false; §3.2) |
 | coverage | pattern, repeat_pattern | Regular expression for parentheses that look like sources (default: parentheses containing a year), and for parentheses that are only a page or "ibid." (default below) |
 | hook | watch | Paths pre-commit watches besides those the settings point to |
@@ -688,6 +689,11 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   `text` is the former message as it was. An external display that reads these lists as strings has to read `text` instead. The md and approval HTML output, the output of check, the fields and fingerprints of working files and the states of approvals and checks are unchanged, so no migration steps are needed.
 - 0.13.0 limits the excerpt files listed in a package's `publication.files` to those of sources in `content.sources` (§12.1), because a file name is a source key and revealed sources that are not cited.
   The package fields, the format name (`/1`) and the way the ID is made are unchanged (`publication.files` is not part of the ID). Fields and fingerprints of the working files and the states of approvals and checks are unchanged, so no migration is needed. Packages already published stay as they are.
+- 0.14.0 changed the following four things. Fields, format names, fingerprints and the way the ID is made are unchanged.
+  (1) Families in the approvers list are limited to ASCII (§9). The tool stops when there is a non-ASCII family; rewrite it as an ASCII name. Records are counted as before as long as the same family gets the same name.
+  (2) Absence excerpts of sources with extraction diagnosis 4 get the human-check reason 「抽出に読めない字」 (§2.2). After `derive`, `check --strict` and `checkpoint` stop unless there is a check against the original.
+  (3) The judgment of whether an extraction is garbled counts only kana and kanji as Japanese characters (§2.4). An extraction garbled into full-width symbols or alphanumerics gets the grade "garbled extraction"; redo it with `extract <key> --force` or OCR.
+  (4) `publish --reference` was added (§12).
 
 ### Migration steps for 0.5.0
 
@@ -727,6 +733,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 
 - It is written only when the fingerprints in the manifest's `files` match the current files and the current check (`check --strict`) passes. Otherwise the tool lists the files that differ and refuses.
   Without `--checkpoint <manifest>`, the latest manifest in the checkpoints folder is used.
+  `--reference <pointer>` is written to `publication.reference` in preference to the configured `reference`. A paper DOI decided after submission can be passed this way without changing the configuration or rewriting the manifest.
 - The folder gets only the publication JSON `publication.json`. The source files (citations, excerpts, settings, manifest) are not attached; only their names and fingerprints are kept in `publication.files` (which excerpt files are kept is in §12.1).
   This is because the source files contain things listed below as not released. Working files are not changed.
 - Not released: extracted text, page images, surrounding sentences (前・含む文・後), excerpts no citation rests on, the names and fingerprints of excerpt files of sources not in `content.sources`, work sheets, drafts and candidates, decisions files, the applied record,
@@ -816,7 +823,7 @@ Verbatim text is released by default. For the sources (`doe2020`) and excerpts (
 - An excerpt whose verbatim text is withheld still has its fingerprints, location, summary, not_said and translation. The summary and the translation are the writer's own text.
 - The searched terms of an absence excerpt are the writer's own text, so they are published even for a source listed in `withhold_verbatim`. A reader can search the same terms in their own copy of the original.
 - The `verbatim_published` of a source that has a withheld excerpt is false.
-- The evidence fingerprint of a citation that rests on a withheld excerpt cannot be recomputed from the package alone.
+- The verbatim fingerprint and summary fingerprint of a withheld excerpt, and the evidence fingerprint of a citation that rests on it, cannot be recomputed from the package alone.
 
 ### 12.4 Names
 
@@ -827,7 +834,7 @@ In that case `people` is empty. When the setting `notes` is `hide`, `note` in th
 
 ### 12.5 What the reading side can check again
 
-From the package alone: the ID (§12.2), the fingerprints (§4, computed from the values in `content`), that each record's fingerprint matches the current content, and that the breakdown of approvals matches the listed records.
+From the package alone: the ID (§12.2), the fingerprints (§4, computed from the values in `content`; those involving withheld excerpts are excluded, §12.3), that each record's fingerprint matches the current content, and that the breakdown of approvals matches the listed records.
 With the originals: whether a file is the one the author used (`file.sha256`), and whether the verbatim text is in the original.
 
 For whether the verbatim text is in the original, this specification promises exact match only. Remove whitespace (the 29 characters of §4) from both the verbatim text and the string the reader got from the original; it matches if the verbatim text is a substring of the original's string.

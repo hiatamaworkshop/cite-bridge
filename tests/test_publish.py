@@ -351,6 +351,16 @@ class PublishTest(unittest.TestCase):
         d["records"]["approvals"][0]["date"] = "2099-01-01"
         self.assertNotEqual(publish.publication_id(d), doc["id"])
 
+    def test_reference_can_be_given_after_the_checkpoint(self):
+        """checkpoint の後に決まった DOI を、設定を変えずに渡せる。ID は変わらない（C81）。"""
+        self.checkpoint()
+        doc, _ = self.publish("pub1")
+        code, out = self.run_bridge("publish", "-o", "pub2", "--reference", "https://doi.org/10.9999/x")
+        self.assertEqual(code, 0, out)
+        doc2 = json.loads(self.read("pub2/publication.json"))
+        self.assertEqual(doc2["publication"]["reference"], "https://doi.org/10.9999/x")
+        self.assertEqual(doc2["id"], doc["id"])
+
     def test_settings_are_validated(self):
         self.checkpoint()
         for extra, word in (('names = "maybe"\n', "names は show か hide"), ('typo = 1\n', "知らない鍵"),

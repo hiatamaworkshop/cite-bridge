@@ -5,7 +5,7 @@ import re
 import sys
 from . import config as cfg
 from .config import COMMON_EN, KEY_LINE_RE
-from .source import Source, is_cjk
+from .source import Source
 from .util import _sha256, find_file, nfc
 
 
@@ -210,6 +210,10 @@ def resolve_keys(window, bib, limit=3):
 LATIN_WORD_RE = re.compile(r"[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F]{2,}")
 
 
+# 化けの判定で数える和字は仮名（半角を含む）と漢字だけ。全角の記号・英数字に化けた抽出を和文とみなさない（C81）
+KANA_KANJI_RE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]")
+
+
 def garbled(raw):
     """抽出が読めないときの理由。読めるなら None。
 
@@ -221,7 +225,7 @@ def garbled(raw):
     s = re.sub(r"\s", "", raw)
     if len(s) < 50:  # 画像だけの PDF 等。要旨だけの短い抽出は通す
         return "抽出が空か短い"
-    if sum(1 for c in s if is_cjk(c)) / len(s) >= 0.2:
+    if len(KANA_KANJI_RE.findall(s)) / len(s) >= 0.2:
         return None
     words = LATIN_WORD_RE.findall(raw)
     common = sum(1 for w in words if w.lower() in COMMON_EN) / max(1, len(words))

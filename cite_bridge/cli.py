@@ -97,6 +97,7 @@ def main():
     pb = sub.add_parser("publish")
     pb.add_argument("-o", "--out", required=True, help="公開物を書き出すフォルダ（無いか、空のフォルダ）")
     pb.add_argument("--checkpoint", help="もとにするマニフェスト（省くと、チェックポイントの置き場の最新のもの）")
+    pb.add_argument("--reference", help="公開物に書く論文の DOI など（設定の [publication] reference より先に使う）")
     pb.set_defaults(func=cmd_publish)
     cl = sub.add_parser("classify")
     cl.add_argument("--send", action="store_true", help="外部の分類器へ送る（既定は、送る内容の見積りだけ）")

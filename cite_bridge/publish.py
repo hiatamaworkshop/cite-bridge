@@ -283,6 +283,8 @@ def _source_path(path):
 def cmd_publish(args):
     """チェックポイントの地点から、公開物を書き出す（SPEC §12）。マニフェストと今のファイルが合うときだけ書く。"""
     conf = settings()
+    if args.reference:  # 論文の DOI は提出の後に決まる。設定を変えるとマニフェストと合わなくなるので、引数で渡せる（C81）
+        conf["reference"] = args.reference
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         sys.exit(f"{out.as_posix()} は空のフォルダでない（公開物は書き換えない。新しいフォルダへ書き出す）")

@@ -319,6 +319,13 @@ class ExtractionHeaderTest(unittest.TestCase):
         self.assertIn("PDF所持（抽出あり）: 2  enbody, jabody", out)
         self.assertIn("PDF所持（抽出が化けている）: 2  broken, mostly", out)
 
+    def test_fullwidth_symbols_are_not_japanese(self):
+        """全角の記号・英数字に化けた抽出は、和文とみなさない。仮名（半角を含む）と漢字は数える（C81）。"""
+        from cite_bridge import bib
+        self.assertEqual(bib.garbled("ＱＺＸ！＃％＆（）＝～｜" * 10), "抽出が化けている")
+        self.assertIsNone(bib.garbled("ｱｲｳｴｵｶｷｸｹｺ" * 10))
+        self.assertIsNone(bib.garbled("利用者は短い時間で課題を終えた。" * 5))
+
     def test_accented_common_words_count(self):
         """detect.common_words に足したアクセント付きの語（não・são）が、頻出語として効く（C79）。"""
         from cite_bridge import bib

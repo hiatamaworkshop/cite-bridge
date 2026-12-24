@@ -3,10 +3,11 @@
 from pathlib import Path
 import re
 import sys
+import unicodedata
 
 
 TOOL_NAME = "cite-bridge"
-TOOL_VERSION = "0.13.0"  # 形式（欄・判断ファイル・マニフェスト）を変えたら副版を上げる（SPEC §11.2）。数え方の直しでも上げる。マニフェストに記録する
+TOOL_VERSION = "0.14.0"  # 形式（欄・判断ファイル・マニフェスト）を変えたら副版を上げる（SPEC §11.2）。数え方の直しでも上げる。マニフェストに記録する
 
 # 設定（bridge.toml）から main で埋める
 CONFIG = Path("bridge/bridge.toml")
@@ -74,6 +75,10 @@ def load_config(path, citations=None):
     bad = {k: v for k, v in raw.items() if v not in ("human", "model") and not re.fullmatch(r"model:\S+", v)}
     if bad:
         sys.exit(f"approvers の種類は human、model、model:<系統>（{bad}）")
+    # 系統は公開物と decided_by の鍵に入る。鍵は ASCII だけ（SPEC §12.2）。比べるときと同じ NFKC と小文字化の後で見る
+    bad = {k: v for k, v in raw.items() if not unicodedata.normalize("NFKC", v).casefold().isascii()}
+    if bad:
+        sys.exit(f"approvers の系統は ASCII で書く（{bad}）")
     # model:<系統> は種類 model と系統に分ける。系統は書き手と承認者・確認者の独立を見るのに使う（C41）
     APPROVERS = {k: v.split(":", 1)[0] for k, v in raw.items()}
     APPROVER_FAMILIES = {k: v.split(":", 1)[1] for k, v in raw.items() if ":" in v}

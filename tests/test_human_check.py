@@ -431,6 +431,15 @@ class HumanCheckTest(unittest.TestCase):
             self.assertNotEqual(code, 0, bad)
             self.assertIn("approvers の種類は human、model、model:<系統>", out)
 
+    def test_approver_family_must_be_ascii(self):
+        """系統は公開物の鍵に入るので ASCII に限る。NFKC で ASCII になる全角は通る（C81）。"""
+        self.write("bridge/bridge.toml", tb.CONFIG + '[approvers]\nx = "model:アクメ"\n')
+        code, out = self.run_bridge("check")
+        self.assertNotEqual(code, 0)
+        self.assertIn("approvers の系統は ASCII で書く", out)
+        self.write("bridge/bridge.toml", tb.CONFIG + '[approvers]\nx = "model:ａｃｍｅ"\n')
+        self.assertNotIn("系統は ASCII", self.run_bridge("check")[1])
+
     # ---- §5.4 の 2（判断ファイル）
 
     def test_apply_writes_source_checks_and_skips_changed_verbatim(self):  # §5.10 の 5

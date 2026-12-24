@@ -38,6 +38,7 @@ def derive_excerpt_file(path, bib, sources_cache):
     key = head["title"]
     grade, txt = grade_of(key, bib)
     hd = {"格": grade}
+    diag = []
     if txt:
         hd["抽出"] = txt.as_posix()
         diag = extraction_diagnosis(key, bib, txt)
@@ -51,7 +52,8 @@ def derive_excerpt_file(path, bib, sources_cache):
         src = sources_cache[txt]
     for b in blocks:
         if cfg.is_absence(b["fields"]):
-            bd[b["id"]] = derive_absence(b["fields"], grade, src, bib[key]["entry"] if key in bib else "")
+            bd[b["id"]] = derive_absence(b["fields"], grade, src, bib[key]["entry"] if key in bib else "",
+                                         unreadable=any(n == 4 for n, _ in diag))
             continue
         d = {}
         quote = b["fields"].get("逐語", "")
@@ -106,7 +108,7 @@ def term_hits(term, src):
     return out
 
 
-def derive_absence(fields, grade, src, entry):
+def derive_absence(fields, grade, src, entry, unreadable=False):
     """不在の抜き書き（逐語の代わりに探した語を持つ）の導く欄（SPEC §2.2）。所在・節の種類・前後の文は持たない。"""
     # 文でない根拠（表・グラフ・図）の中の字は抽出テキストに出ないので、当たりが無くても不在を保証しない（SPEC §2.2、C78）
     kind = cfg.evidence_kind(fields)
@@ -135,6 +137,9 @@ def derive_absence(fields, grade, src, entry):
         reasons.append("OCR の文字の層")
     elif grade not in CHECKABLE_GRADES:  # 抽出はあるが、機械で照合できる格でない（抽出が化けている等）。当たりが無くても不在を保証しない
         reasons.append(f"照合不能（{grade}）")
+    # 読めない字の多い抽出（診断 4）では、化けた箇所に探した語があったかもしれない（C81）
+    if unreadable:
+        reasons.append("抽出に読めない字")
     reasons += nontext
     if reasons:
         d["要ヒューマンチェック"] = "、".join(reasons)

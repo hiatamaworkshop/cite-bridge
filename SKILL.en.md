@@ -108,9 +108,9 @@ Citations `bridge/citations.md` (one file per manuscript; put a mark 〔c001〕 
 
 ## Human check (checking against the original)
 
-For some excerpts the machine cannot guarantee that the verbatim text exists: those whose match is approximate or impossible, those from an OCR extraction or an OCR text layer, those with unreadable characters within the verbatim range, and those with a short verbatim text (3 words or fewer in Western text, 10 characters or fewer in Japanese text).
+For some excerpts the machine cannot guarantee that the verbatim text exists: those whose match is approximate or impossible, those from an OCR extraction or an OCR text layer, those with unreadable characters within the verbatim range, absence excerpts of sources whose extraction has many unreadable characters (diagnosis 4), and those with a short verbatim text (3 words or fewer in Western text, 10 characters or fewer in Japanese text).
 The tool gives them `@要ヒューマンチェック` (the reasons joined with 「、」), and while there is no record of a check against the original, check reports a NOTE.
-The reasons are 「照合が近似一致」「照合で見つからない」「照合不能（格）」「OCR の抽出」「OCR の文字の層」「逐語の範囲に読めない字」「逐語が短い」 (approximate match, not found by matching, cannot be matched (grade), OCR extraction, OCR text layer, unreadable characters within the verbatim range, short verbatim text).
+The reasons are 「照合が近似一致」「照合で見つからない」「照合不能（格）」「OCR の抽出」「OCR の文字の層」「逐語の範囲に読めない字」「抽出に読めない字」「逐語が短い」 (approximate match, not found by matching, cannot be matched (grade), OCR extraction, OCR text layer, unreadable characters within the verbatim range, unreadable characters in the extraction, short verbatim text).
 The mark stays regardless of records; whether the check is done is decided by the `原本での確認` (source_check) record. A misplaced page break (extraction diagnosis 2) is not a reason for human check.
 
 - The material to check is `review --source-checks` (md; attach page images with `--images DIR`). To hand it to an external AI, use `review --source-checks --json -o request.json` (format `cite-bridge-source-checks/1`).
@@ -172,7 +172,7 @@ When a paper discloses its use of AI, use the manifest of the submission point (
 After a paper is published, you can release a package that lets others check its citations again. `publish` writes the publication JSON from the submission point (the manifest). The form, and what the reading side can check again, are in SPEC.md §12.
 
 ```
-python tools/cite-bridge/bridge.py publish -o <フォルダ> [--checkpoint <マニフェスト>]
+python tools/cite-bridge/bridge.py publish -o <フォルダ> [--checkpoint <マニフェスト>] [--reference <論文の DOI など>]
 ```
 
 (`<フォルダ>` is the output folder; `<マニフェスト>` is a manifest file.)
@@ -180,7 +180,8 @@ python tools/cite-bridge/bridge.py publish -o <フォルダ> [--checkpoint <マ�
 - It writes only when no file has changed since the manifest and the current `check --strict` passes. Otherwise it lists the files that differ and refuses. Write `checkpoint` again, then `publish`.
 - Working files are not changed. Point to a folder that does not exist or is empty (a published package is never rewritten; to correct one, release a new package and put the previous ID in the setting `replaces`).
 - Write the ID that `publish` prints (`sha256-…`) in the paper or its supplementary material. Readers can recompute the ID of the package they received and check that it is the same one.
-  The ID is determined by the content and the records of checks only; it does not depend on who published it, when, the pointer to the published paper (`reference`), or the tool version. Adding the DOI to `reference` after the ID is written in the paper does not change the ID.
+  The ID is determined by the content and the records of checks only; it does not depend on who published it, when, the pointer to the published paper (`reference`), or the tool version. Adding the DOI after the ID is written in the paper does not change the ID.
+  A DOI decided after submission is passed with `publish --reference`. Rewriting the configuration would make it differ from the manifest.
 - A source is pointed to by its bibliography entry, DOI, URL, retrieval date and the fingerprint of the file the author used. The DOI is the first handle by which a reader gets the same source, so write the DOI in the bibliography for every source that has one ("DOI" below).
   `publish` reports the number and keys of sources without a DOI.
 - If you deposit the package in a repository that issues DOIs (Zenodo and the like), the package itself gets a DOI. That DOI cannot be written inside the package (it would change the ID). Write the package ID in the repository's description field, and give both the ID and the package's DOI in the paper.
@@ -287,7 +288,7 @@ language = "ja"                                  # language of the names of deri
 # 結果 = ["ergebnisse"]
 [detect]
 # common_words = ["der", "die", "und"]            # add frequent words used to see whether an extraction is readable (default: English)
-[approvers]                                      # who can approve and their kind (human / model:<family>); if omitted, names are not checked
+[approvers]                                      # who can approve and their kind (human / model:<family>, family in ASCII); if omitted, names are not checked
 # alice = "human"
 # claude-opus-5-5 = "model:anthropic"            # for a model, write its family (provider). List the writers of excerpts and citations too
 [approval]
