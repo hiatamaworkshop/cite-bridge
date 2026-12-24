@@ -50,6 +50,30 @@ class CitationIssue(str):
         return self
 
 
+def unreferenced_excerpts(blocks, excerpts):
+    """引用からたどれない抜き書きの ID の並び。
+
+    たどるのは、引用の 抜き書き・理由・解釈・人の読み が指す抜き書きと、その抜き書きの 要約・言っていないこと が指す抜き書き（その先も）。
+    """
+    todo = []
+    for b in blocks:
+        f = b["fields"]
+        refs = [r.strip() for r in f.get("抜き書き", "").split(",") if r.strip()]
+        todo += refs
+        keys = list(dict.fromkeys(r.split("#")[0] for r in refs))
+        for name in ("理由", "解釈", "人の読み"):
+            todo += [c for _, cands in refs_in(f.get(name, ""), keys) for c in cands]
+    seen = set()
+    while todo:
+        bid = todo.pop()
+        if bid in seen or bid not in excerpts:
+            continue
+        seen.add(bid)
+        for name in ("要約", "言っていないこと"):
+            todo += [c for _, cands in refs_in(excerpts[bid].get(name, ""), [bid.split("#")[0]]) for c in cands]
+    return [bid for bid in excerpts if bid not in seen]
+
+
 def run_check():
     """整合の検査。表示も終了もせず、結果を辞書で返す（check と checkpoint が使う）。"""
     bib = parse_bib()
@@ -349,6 +373,9 @@ def run_check():
         for cid in ids_in_text:
             if cid not in block_ids:
                 errors.append(f"{target}: 〔{cid}〕に対応するブロックが無い")
+        unused = unreferenced_excerpts(blocks, excerpts)
+        if unused:  # 消し忘れか、後で使うために残したかは書き手にしか分からないので、確認待ちにしない（C77）
+            infos.append(f"この引用のファイルのどの引用からも参照されない抜き書き: {len(unused)} 件（{', '.join(unused)}）")
         cov_marked, cov_unmarked, parens = coverage_of(text, bib, mark_keys(blocks))
         coverage = {"spans": cov_marked + len(cov_unmarked), "in_marked_sentences": cov_marked, "unmarked": len(cov_unmarked), "parens": parens}
         n_ex = len(load_excluded())

@@ -49,6 +49,8 @@ Excerpts `bridge/excerpts/<key>.md` (one file per source; the heading is the bib
 - Do not write anything outside the original's range in the summary. Put your own reading in the interpretation on the citation side.
 - If what it does not say, or an interpretation, rests on another passage of the original, make that passage an excerpt too and refer to it by ID (`e6` in the same source, `key#e6` in another source).
   Writing only "it is on the same page" without pointing to it is a route by which unverified claims slip in. check verifies that the referenced IDs exist.
+- check reports as INFO the excerpts that no citation in the citations file refers to (an excerpt pointed to from a referred excerpt counts as referred to).
+  Delete them if they were left behind when you removed a citation; keep the ones you will use later.
 - Write the summary from the checked verbatim text, not from the extracted text. Do not fill in misreadings of the extracted text in the summary.
 - When the verbatim text is cut in the middle of a sentence, the derived field 「含む文」 (sentence) shows the whole sentence of the original. So as not to overlook qualifications outside the verbatim text
   (「…が考えられる」, "without critical reflection", etc.), write the summary and what it does not say looking at it.

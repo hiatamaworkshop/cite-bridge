@@ -192,6 +192,27 @@ class BridgeTest(unittest.TestCase):
             self.assertIn(f"抜き書き '{value}' が無い", lines[0])
             self.assertEqual("区切りは「, 」" in lines[0], hint, out)
 
+    def test_unreferenced_excerpts_are_info(self):
+        self.run_bridge("derive")
+        head = "どの引用からも参照されない抜き書き: "
+
+        def line():
+            code, out = self.run_bridge("check")
+            self.assertEqual(code, 0, out)
+            found = [ln for ln in out.splitlines() if head in ln]
+            self.assertTrue(all(ln.startswith("INFO ") for ln in found), out)
+            return found[0].split(head)[1] if found else ""
+
+        self.assertEqual(line(), "2 件（doe2020#e2, doe2020#e3）")
+        # 引用の欄が指す抜き書きと、そこから抜き書きの欄が指す抜き書きは、参照されている
+        self.write("bridge/citations.md", CITATIONS.replace("理由: 試験", "理由: e2 も見た"))
+        self.assertEqual(line(), "1 件（doe2020#e3）")
+        self.run_bridge("derive")
+        self.write("bridge/excerpts/doe2020.md",
+                   self.read("bridge/excerpts/doe2020.md").replace("Doe らの観察ではない。", "Doe らの観察ではない（e3）。"))
+        self.run_bridge("derive")
+        self.assertEqual(line(), "")
+
     def test_citation_with_only_a_mark_is_note(self):
         self.run_bridge("derive")
         note = "c001: 本文が印だけの引用"
