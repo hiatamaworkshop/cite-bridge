@@ -12,7 +12,7 @@
 - [spec/README.md](spec/README.md) — 別の実装のための適合試験のファイル (SPEC の例の写しと公開物の例。SPEC の例を直したら `python spec/make_examples.py`)
 - [docs/roadmap.md](docs/roadmap.md) — 開いている項目 (`### C<n>.`)。依頼で `C<n>` を指されたら、その節の `#### 完了条件` を満たして終える
 - [docs/design-0.3.0.md](docs/design-0.3.0.md) — 0.3.0 の設計 (各節の見出しに項目の番号)
-- [docs/design-publication.md](docs/design-publication.md) — 公開物の設計の案 (C46。利用者が決める点は §12)
+- [docs/design-publication.md](docs/design-publication.md) — 公開物の設計の経緯 (C46。決めた点は §1 と §12。今の形の正本は SPEC.md §12)
 
 ## 守ること
 

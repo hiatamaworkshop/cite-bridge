@@ -18,7 +18,7 @@ How to use and run the tool is in SKILL.md.
 | Bibliography | The user (keyline / bibtex / csl-json) | Keys and their mapping to original PDFs and URLs. Sources that have a DOI carry it (below) |
 | Excerpts `<excerpts>/<key>.md` | The writer (fields) and the tool (@ lines) | Verbatim text and summary of each passage of a source (§2) |
 | Citations `<citations>` | The writer (fields) and the tool (@ lines) | Each citation in the manuscript (§3) |
-| Extracted text `<text_dir>/<name>.txt`, web copies `<web_dir>/<key>.txt` | The tool | What is matched against (§8). Starts with a header (§2.4) |
+| Extracted text `<text_dir>/<name>.txt`, web copies `<web_dir>/<key>.txt` | The tool | What is matched against (§2.2). Starts with a header (§2.4.1) |
 | Decisions files, source-check requests, worksheets, drafts, candidates | The approval HTML / the writer / the tool | Human decisions and candidate making (§5–§7). Requests are handed to an external AI or a person (§5.1) |
 | `applied.json`, `excluded.json` | The tool | Record of applied files; parentheses judged not to be citations (§7) |
 | `judgments.jsonl` | The tool | Ledger of classifier judgments (§6.4) |
@@ -334,7 +334,7 @@ An external AI or a person receives it and answers with a decisions file in the 
 (instructions: fixed text held by the tool (check each item's verbatim text against the original and answer the result and the original's characters); reasons: the human-check reasons; verbatim, location, fingerprint, grade, evidence_kind: of the excerpt; alternate_location: the excerpt's 別の所在, or an empty string; searched_terms: the 探した語 of an absence excerpt, or an empty string; hits: its 当たり, or an empty string;
 page_image: path of the PNG from --images, or null; record: the current source_check value; problem: which of the five conditions of §2.1 is missing; written_by: the excerpt's 記入.)
 
-- The answer's `by` is a name listed as model in the approvers list. It cannot be the same name as the excerpt's writer (written_by) (condition 3 of §2.1).
+- The answer's `by` is a name listed as model in the approvers list. A model with the same name or the same family as the excerpt's writer (written_by) cannot answer (condition 3 of §2.1).
 - The answer is written by `apply`. Only those whose fingerprint matches the current verbatim fingerprint are written (source_checks of §5).
 - An item for an absence excerpt (§2.1) has an empty string in `verbatim` and its searched terms in `searched_terms`. Its `fingerprint` is made from the searched terms (§4).
   The answer's result is `一致` when the original does not mention the topic and `違う` when it does.
@@ -538,7 +538,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 `coverage` holds the coverage counts: `spans` (number of sources, excluding those recorded as not citations), `in_marked_sentences` (sources with a mark), `unmarked` (sources without a mark),
 `parens` (number of parentheses; a parenthesis split into several sources counts as one), `excluded` (number recorded as not citations).
-`source_checks` is the tally of the checks of §5.1: `marked` (excerpts with the human-check mark), `done` (checked), `by_kind` (per kind of checker), `pending` (remaining).
+`source_checks` is the tally of the checks against the original (§2.1): `marked` (excerpts with the human-check mark), `done` (checked), `by_kind` (per kind of checker), `pending` (remaining).
 `by` is the name given to `checkpoint --by`, or null.
 `decided_by` is the breakdown of who judged. Each of `approvals` (citation approvals whose current state is approved), `source_checks` (records of checks against the original, regardless of the human-check mark) and `summary_checks` (summary checks) has `counted` and `uncounted`.
 `counted` counts the judgments that were counted, per kind of the one who judged. The keys are `human`, `model:<family>`, `model` (a model without a family) and `unlisted` (someone not in the list, or when there is no list). The family is normalized by the same rule as names (ignoring full-width and half-width, upper and lower case, and surrounding spaces) and written in lower case.

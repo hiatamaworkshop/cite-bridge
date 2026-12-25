@@ -17,7 +17,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 | 書誌 | 使う側（keyline / bibtex / csl-json） | key と、原本の PDF・URL への対応。DOI のある文献は DOI を書く（下） |
 | 抜き書き `<excerpts>/<key>.md` | 書き手（欄）と道具（@ 行） | 原典の一箇所ごとの逐語・要約（§2） |
 | 引用 `<citations>` | 書き手（欄）と道具（@ 行） | 原稿の一箇所ごとの引用（§3） |
-| 抽出テキスト `<text_dir>/<名>.txt`、Web の写し `<web_dir>/<key>.txt` | 道具 | 照合の対象（§8）。先頭に頭書きを持つ（§2.4） |
+| 抽出テキスト `<text_dir>/<名>.txt`、Web の写し `<web_dir>/<key>.txt` | 道具 | 照合の対象（§2.2）。先頭に頭書きを持つ（§2.4.1） |
 | 判断ファイル、原本での確認の依頼、作業票、下書き、候補 | 承認の HTML / 書き手 / 道具 | 人の判断と候補づくり（§5〜§7）。依頼は外の AI か人へ渡す（§5.1） |
 | `applied.json`、`excluded.json` | 道具 | 適用の記録、引用でないとした括弧（§7） |
 | `judgments.jsonl` | 道具 | 分類器の判定の台帳（§6.4） |
@@ -320,7 +320,7 @@ extracted: <YYYY-MM-DD>
             "record": "<今の原本での確認の値>", "problem": "<問題の文（§2.1 の五つの条件のどれに欠けるか）>", "written_by": "<記入>"}]}
 ```
 
-- 答えの `by` は、承認者の一覧に model として載っている名前である。抜き書きの書き手（written_by）と同じ名前では書けない（§2.1 の条件 3）。
+- 答えの `by` は、承認者の一覧に model として載っている名前である。抜き書きの書き手（written_by）と名前か系統が同じモデルは書けない（§2.1 の条件 3）。
 - 答えは `apply` が書く。fingerprint が今の逐語の指紋と合うものだけを書く（§5 の source_checks）。
 - 不在の抜き書き（§2.1）の一件は、`verbatim` が空の文字列で、`searched_terms` に探した語を持つ。`fingerprint` は探した語から作る（§4）。
   答えの result は、原本が触れていなければ `一致`、触れていれば `違う` である。
@@ -517,7 +517,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 `coverage` は網羅の数である。`spans`（引用でないと記録したものを除く出典の数）、`in_marked_sentences`（印のある出典）、`unmarked`（印の無い出典）、
 `parens`（括弧の数。出典ごとに分けた括弧は一つに数える）、`excluded`（引用でないと記録した数）。
-`source_checks` は §5.1 の確認の集計で、`marked`（印のある抜き書き）、`done`（確認済）、`by_kind`（確認者の種類ごと）、`pending`（残り）。
+`source_checks` は原本での確認（§2.1）の集計で、`marked`（印のある抜き書き）、`done`（確認済）、`by_kind`（確認者の種類ごと）、`pending`（残り）。
 `by` は `checkpoint --by` の名前で、無ければ null。
 `decided_by` は、誰が判断したかの内訳である。`approvals`（引用の承認のうち、今の状態が承認済のもの）、`source_checks`（原本での確認の記録。要ヒューマンチェックの印に依らない）、`summary_checks`（要約の確認）のそれぞれが、`counted` と `uncounted` を持つ。
 `counted` は数えた判断の数を、判断した者の種類ごとに数える。キーは `human`、`model:<系統>`、`model`（系統の無い model）、`unlisted`（一覧に無い者と、一覧が無いとき）。系統は名前と同じ規則（全角と半角、大文字と小文字、前後の空白の違いを無視する）でそろえ、小文字で書く。

@@ -110,7 +110,7 @@ Citations `bridge/citations.md` (one file per manuscript; put a mark 〔c001〕 
 
 For some excerpts the machine cannot guarantee that the verbatim text exists: those whose match is approximate or impossible, those from an OCR extraction or an OCR text layer, those with unreadable characters within the verbatim range, absence excerpts of sources whose extraction has many unreadable characters (diagnosis 4), and those with a short verbatim text (3 words or fewer in Western text, 10 characters or fewer in Japanese text).
 The tool gives them `@要ヒューマンチェック` (the reasons joined with 「、」), and while there is no record of a check against the original, check reports a NOTE.
-The reasons are 「照合が近似一致」「照合で見つからない」「照合不能（格）」「OCR の抽出」「OCR の文字の層」「逐語の範囲に読めない字」「抽出に読めない字」「逐語が短い」 (approximate match, not found by matching, cannot be matched (grade), OCR extraction, OCR text layer, unreadable characters within the verbatim range, unreadable characters in the extraction, short verbatim text).
+The reasons are 「照合が近似一致」「照合で見つからない」「照合不能（格）」「OCR の抽出」「OCR の文字の層」「逐語の範囲に読めない字」「抽出に読めない字」「逐語が短い」「文でない根拠（表）」「探した語に当たりがある」 (approximate match, not found by matching, cannot be matched (grade), OCR extraction, OCR text layer, unreadable characters within the verbatim range, unreadable characters in the extraction, short verbatim text, non-text evidence with its kind, hits for the searched terms).
 The mark stays regardless of records; whether the check is done is decided by the `原本での確認` (source_check) record. A misplaced page break (extraction diagnosis 2) is not a reason for human check.
 
 - The material to check is `review --source-checks` (md; attach page images with `--images DIR`). To hand it to an external AI, use `review --source-checks --json -o request.json` (format `cite-bridge-source-checks/1`).
@@ -290,7 +290,7 @@ language = "ja"                                  # language of the names of deri
 # common_words = ["der", "die", "und"]            # add frequent words used to see whether an extraction is readable (default: English)
 [approvers]                                      # who can approve and their kind (human / model:<family>, family in ASCII); if omitted, names are not checked
 # alice = "human"
-# claude-opus-5-5 = "model:anthropic"            # for a model, write its family (provider). List the writers of excerpts and citations too
+# Claude = "model:anthropic"                     # for a model, write its family (provider). List the writers of excerpts and citations too, under the same name as the first word of 記入 (written_by)
 [approval]
 # count_model = false                            # if true, approvals of citations by a model independent of the writer also count as approved
 [coverage]
