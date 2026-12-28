@@ -5,7 +5,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 この文書は、道具が読み書きするファイルの形式の正本である。実装（bridge.py と cite_bridge/）と食い違ったときは、この文書に合わせて実装か文書を直す。
 使い方と運用の作法は SKILL.md にある。
 
-- 形式の版: 0.14.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
+- 形式の版: 0.15.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
 - 文字コードは UTF-8、改行は LF。
 - 欄名と値は日本語を正とし、英語の別名も受ける（§10）。内部では日本語にそろえる。
 
@@ -342,8 +342,8 @@ extracted: <YYYY-MM-DD>
 
 固める欄:
 
-- 最上位の `format` と `citations`。`citations` は原稿の順に並ぶ。
-- 引用の `id`、`state`（未承認 / 承認済 / 要再確認 / 差し戻し / 差し戻し後に直された / 指示）、`sentence`、`fingerprint`（本文の指紋）、`evidence_fp`（根拠の指紋）、`errors`、`notes`、`evidence`。指紋の作り方は §4。
+- 最上位の `format`、`manuscript`、`citations`。`citations` は原稿の順に並ぶ。
+- 引用の `id`、`state`（未承認 / 承認済 / 要再確認 / 差し戻し / 差し戻し後に直された / 指示）、`sentence`、`fingerprint`（本文の指紋）、`evidence_fp`（根拠の指紋。指示の引用と、種類が語彙の外の引用では空の文字列）、`errors`、`notes`、`evidence`（指示の引用では空の並び）。指紋の作り方は §4。
 - `errors` と `notes` の要素の `code` と `text`。固めるのは `code` の名前と意味で、`text`（check の文そのまま。表示用）の文言は固めない。
 - `evidence` の要素の `id`。抜き書きが無いときは `id` と `missing`（true）だけを持つ。あるときは `verbatim`、`searched_terms`、`strength`、`summary`、`not_said`、
   `secondary`、`translation`、`alternate_location`、`evidence_kind`、`written_by`、`source_check`（原本での確認の値）、`summary_checked`（有効な要約の確認の値、無ければ null）、
@@ -355,7 +355,7 @@ extracted: <YYYY-MM-DD>
 - `evidence` の `location`・`match`・`grade`・`hits`・`needs_check` などの道具が導く値と、ほかの上に挙げない欄。
 - 最上位の `candidates`・`excerpts_only` と、分類器の判定の欄、ほかの上に挙げない欄。
 
-指摘のコードは次のとおりである。並ぶのは引用のブロックに付く指摘だけで、抜き書き・文献・原稿全体の指摘は `check` が出し、ここには出ない。
+指摘のコードは次のとおりである。並ぶのは引用のブロックに付く指摘だけで、抜き書き・文献・原稿全体の指摘は `check` が出し、ここには出ない。`orphan_block` も原稿に印が無いブロックの指摘なので、`check` だけが出し `review --json` の `citations` には現れない。
 コードを足すのは固めた範囲の変更である（§11.2）。読む側は、知らないコードがあっても止まらないこと。
 
 | code | 並び | 意味 |
@@ -503,7 +503,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.14.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.15.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -673,6 +673,13 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   (2) 抽出の診断 4 がある文献の不在の抜き書きに、要ヒューマンチェックの理由「抽出に読めない字」を足した（§2.2）。`derive` の後、原本での確認が無ければ `check --strict` と `checkpoint` が止まる。
   (3) 抽出が化けているかの判定で、和字を仮名と漢字だけ数えるようにした（§2.4）。全角の記号・英数字に化けた抽出は、格が「抽出が化けている」に変わり、`extract <key> --force` か OCR でやり直す。
   (4) `publish --reference` を足した（§12）。
+- 0.15.0 で、review の JSON の固める欄の値と、承認の HTML に出す引用を変えた。欄の名前、形式名（`/1`）、指紋と ID の作り方は変えていない。
+  (1) 固める欄に、前から出している最上位の `manuscript` を足した（§5.2）。
+  (2) 指示の引用の `evidence_fp` は空の文字列、`evidence` は空の並びにした。前は、抜き書きが無ければ空の根拠の指紋（`da39a3ee`）、抜き書きの欄が書いてあればその指紋と並びだった。
+  (3) 種類が語彙の外の引用は、`state` を 指示 から 未承認 に変え、`evidence_fp` を空の文字列にした。既定の確認待ちに出し、承認の HTML には判断の入力の無いカードでエラーと根拠を出す。
+  (4) ID が重なる引用のブロックの `errors`・`notes` は、それぞれのブロックの指摘だけにした。
+  (5) 抽出が化けているかの判定（§2.4）を、本文と設定の `common_words` を NFC にそろえて数えるようにした。分解した形のアクセント付きの字を含む抽出は、格が変わることがある（`derive` で導き直す）。
+  作業中のファイルの欄・指紋・記録と、承認と確認の状態は変わらないので、移行の手順は要らない。review の JSON を読む外の表示は、指示の引用の `evidence_fp` が空の文字列になることに合わせる。
 
 ### 0.5.0 の移行の手順
 

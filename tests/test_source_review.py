@@ -181,6 +181,20 @@ class SourceReviewTest(unittest.TestCase):
         self.assertEqual(self.run_bridge("review", "--html", "-o", "r.html")[0], 0)
         self.assertIn(f"頁の画像（要ヒューマンチェック。{note}）", (self.dir / "r.html").read_text(encoding="utf-8"))
 
+    @unittest.skipUnless(tb.HAS_PYMUPDF, "pymupdf が無い")
+    def test_page_image_returns_none_when_extracted_page_exceeds_pdf(self):
+        """抽出テキストの頁数が PDF より多いとき、範囲外の頁番号で落ちずに画像なしになる（C70）。"""
+        txt = (OCR_TEXT.replace("pages: 2\nocr_pages: 2", "pages: 3\nocr_pages: 3")
+               .replace("\f", "\fMiddle page of the study with ordinary words.\f"))
+        self.write("refs/_txt/ocr2020.txt", txt)
+        self.run_bridge("derive")
+        make_pdf(self.dir / "refs" / "ocr2020.pdf")  # 2 頁の PDF に対して、逐語は抽出の 3 頁目
+        imgs = self.dir / "imgs"
+        code, out = self.run_bridge("review", "--source-checks", "--json", "--images", str(imgs))
+        self.assertEqual(code, 0, out)
+        it = {x["id"]: x for x in json.loads(out)["items"]}["ocr2020#e1"]
+        self.assertIsNone(it["page_image"])
+
     def test_source_checks_empty_when_confirmed(self):
         self.run_bridge("derive")
         self.assertEqual(self.run_bridge("confirm", "ocr2020#e1", "--source", "--by", "tester")[0], 0)

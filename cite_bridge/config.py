@@ -7,7 +7,7 @@ import unicodedata
 
 
 TOOL_NAME = "cite-bridge"
-TOOL_VERSION = "0.14.0"  # 形式（欄・判断ファイル・マニフェスト）を変えたら副版を上げる（SPEC §11.2）。数え方の直しでも上げる。マニフェストに記録する
+TOOL_VERSION = "0.15.0"  # 形式（欄・判断ファイル・マニフェスト）を変えたら副版を上げる（SPEC §11.2）。数え方の直しでも上げる。マニフェストに記録する
 
 # 設定（bridge.toml）から main で埋める
 CONFIG = Path("bridge/bridge.toml")
@@ -101,7 +101,7 @@ def load_config(path, citations=None):
     extra = c.get("section_kinds", {})
     KIND_WORDS = [(k, ws + [w.lower() for w in extra.get(k, [])]) for k, ws in KIND_WORDS]
     KIND_WORDS_MAP = dict(KIND_WORDS)
-    COMMON_EN.update(w.lower() for w in c.get("detect", {}).get("common_words", []))
+    COMMON_EN.update(unicodedata.normalize("NFC", w).lower() for w in c.get("detect", {}).get("common_words", []))
 
 STRENGTHS = {"観察", "示唆", "主張", "一般化", "条件付き"}
 DIFFS = {"一致", "言い換え", "限定つき一般化", "外挿"}

@@ -39,14 +39,14 @@ from .source import is_cjk, normalize
 
 
 class CitationIssue(str):
-    """引用のブロックに付く指摘。文字列としては check が出す文そのままで、review の JSON に出すコードと引用の ID を持つ。
+    """引用のブロックに付く指摘。文字列としては check が出す文そのままで、review の JSON に出すコードと引用の ID、ブロックの行を持つ。
 
     コードは SPEC §5.2 の一覧と同じにする（tests/test_review_json.py が比べる）。文は直してよいが、コードは固めた範囲である。
     """
 
-    def __new__(cls, code, cid, text):
+    def __new__(cls, code, cid, text, line=None):
         self = super().__new__(cls, text)
-        self.code, self.cid = code, cid
+        self.code, self.cid, self.line = code, cid, line
         return self
 
 
@@ -251,10 +251,10 @@ def run_check():
             block_ids.add(cid)
 
             def err(code, message):
-                errors.append(CitationIssue(code, cid, f"{w}: {message}"))
+                errors.append(CitationIssue(code, cid, f"{w}: {message}", b["line"]))
 
             def note(code, message):
-                notes.append(CitationIssue(code, cid, f"{w}: {message}"))
+                notes.append(CitationIssue(code, cid, f"{w}: {message}", b["line"]))
 
             f = b["fields"]
             again = cid in first_line  # 二つ目からのブロック。検査は続けるが、集計と承認者の数には入れない（ID ごとに一度）

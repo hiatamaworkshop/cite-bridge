@@ -1,8 +1,8 @@
 {
  "format": "cite-bridge-review/1",
  "manuscript": "manuscript.md",
- "date": "2026-12-25",
- "generated": "2026-12-25 08:28:59",
+ "date": "2026-12-28",
+ "generated": "2026-12-28 16:27:57",
  "citations": [
   {
    "id": "c001",
@@ -76,7 +76,7 @@
    "state": "指示",
    "state_detail": "sato2001",
    "fingerprint": "64541543",
-   "evidence_fp": "da39a3ee",
+   "evidence_fp": "",
    "paragraph": "ほかの研究もある（佐藤, 2001）〔c002〕。",
    "line": 7,
    "section": "2.1 先行研究",

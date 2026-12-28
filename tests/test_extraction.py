@@ -334,6 +334,16 @@ class ExtractionHeaderTest(unittest.TestCase):
         with mock.patch.object(bib, "COMMON_EN", bib.COMMON_EN | {"não", "são"}):
             self.assertIsNone(bib.garbled(body))
 
+    def test_nfd_accented_common_words_count(self):
+        """NFD に分解されたアクセント付きの本文・設定の語も NFC に揃えて頻出語として数える（C79）。"""
+        nfd_body = unicodedata.normalize("NFD", "não são palavras longas aqui ") * 10
+        nfd_word = unicodedata.normalize("NFD", "não")
+        self.write("bridge/bridge.toml", tb.CONFIG + f'\n[detect]\ncommon_words = ["{nfd_word}", "são"]\n')
+        self.write("refs/_txt/paper2020.txt", nfd_body)
+        code, out = self.run_bridge("grade")
+        self.assertEqual(code, 0, out)
+        self.assertIn("PDF所持（抽出あり）: 1  paper2020", out)
+
     def test_extract_accepts_english_pdf_with_japanese_bibliography(self):
         self.write("bib.md", BIB.replace("A study of things.", "博士論文、東京外国語大学."))
         code, out = self.run_bridge("extract", "paper2020")

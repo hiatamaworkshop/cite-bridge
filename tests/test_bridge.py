@@ -262,6 +262,14 @@ class BridgeTest(unittest.TestCase):
         decisions("decisions_new.json", "2026-01-03T00:00:00")
         self.assertIn("decisions_new.json", check()[1])
 
+    def test_unapplied_decisions_ignores_missing_home(self):
+        from unittest import mock
+        if str(BRIDGE.parent) not in sys.path:
+            sys.path.insert(0, str(BRIDGE.parent))
+        from cite_bridge import apply as cb_apply
+        with mock.patch.object(Path, "home", side_effect=RuntimeError("no home")):
+            self.assertIsNone(cb_apply.unapplied_decisions("manuscript.md"))
+
     def test_japanese_small_kana_and_spacing(self):
         self.write("bridge/excerpts/yamada2002.md", "# yamada2002\n\n## e1\n逐語: 音声は状態理解の容易性に関してはもともと不利なメディアということになる．\n"
                    "強さ: 主張\n要約: 音声は状態の理解に不利である。\n言っていないこと: なし。\n記入: test\n")

@@ -40,7 +40,10 @@ def unapplied_decisions(manuscript):
     適用していないとは、保存が最後に適用したものより新しいこと（apply がそれ以前のものを断るのと同じ比べ方）。
     """
     import json
-    best = _latest_decisions(_downloads(), manuscript)
+    try:
+        best = _latest_decisions(_downloads(), manuscript)
+    except (OSError, RuntimeError):  # ホームが取れない環境や読めないフォルダでは止まらない
+        return None
     if not best:
         return None
     try:

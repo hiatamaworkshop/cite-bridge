@@ -1,14 +1,14 @@
 {
  "format": "cite-bridge-publication/1",
- "id": "sha256-262e02019c814ed5f8b7c56b961b085788f3b05616a6fc87ca79a9a721608985",
+ "id": "sha256-878b1f6f2c468acb8580101255c7c80940e3f9966684b0265455784736a53b8f",
  "spec": {
   "fingerprint": "sha1-8",
   "identity": "sha256-jcs"
  },
  "tool": {
   "name": "cite-bridge",
-  "version": "0.14.0",
-  "sha256": "251f7fe74e91fce2acdb99b487093d5a967bc409de73ab67f091ea99f1cead05",
+  "version": "0.15.0",
+  "sha256": "30ce9af7fe62c0ffeb93aa087f4d9134495092b6d57a74c29de36edb54c2baf9",
   "commit": null,
   "dirty": false
  },
@@ -116,7 +116,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-25",
+    "date": "2026-12-28",
     "note": "原文のとおり",
     "sentence_fingerprint": "e4009397",
     "evidence_fingerprint": "d677ee63"
@@ -128,7 +128,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-25",
+    "date": "2026-12-28",
     "summary_fingerprint": "f07c7f0b"
    }
   ],
@@ -138,7 +138,7 @@
     "by": "tester",
     "kind": "human",
     "family": null,
-    "date": "2026-12-25",
+    "date": "2026-12-28",
     "result": "一致",
     "page": "p.2 §3",
     "note": null,
@@ -176,15 +176,15 @@
  },
  "publication": {
   "published_by": "Example Lab",
-  "published_at": "2026-12-24T23:28:47Z",
+  "published_at": "2026-12-28T07:27:52Z",
   "license": "CC-BY-4.0",
   "reference": "https://doi.org/10.9999/example.paper",
-  "checkpoint": "2026-12-24T23:28:46Z",
+  "checkpoint": "2026-12-28T07:27:51Z",
   "replaces": null,
   "people": {},
   "files": {
    "source/bridge/citations.md": {
-    "sha256": "0da5d652980c38c00d23aeb7102ab80eb5408233d3a4cfebe2d4d1a4071d0454",
+    "sha256": "b924e7c4c21a38042a79efe3223a0094634afb746db014bd9323c67740661502",
     "included": false
    },
    "source/bridge/bridge.toml": {
@@ -192,11 +192,11 @@
     "included": false
    },
    "source/bridge/excerpts/doe2020.md": {
-    "sha256": "24e2e51e51bb8af11d4a3c5f010dfc337b8cd5ea1e58fa96bd36adb505f32a03",
+    "sha256": "02889864375c2dc4232b5032c45cd5ce6afbaf02272082307b05d218eed89435",
     "included": false
    },
-   "source/bridge/checkpoints/20261224T232846Z.json": {
-    "sha256": "755dc35d7909360728a07e686049662f3139cc277d3831a03e8046c20ea7856d",
+   "source/bridge/checkpoints/20261228T072751Z.json": {
+    "sha256": "6212b89aa1d9eca8a963d6ec684cff3d84dd2b7d14deb2b30d607580520131b1",
     "included": false
    }
   }

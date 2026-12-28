@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.14.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.15.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -356,8 +356,8 @@ The example below shows only the frozen fields. The actual output has other fiel
 
 Frozen fields:
 
-- `format` and `citations` at the top level. `citations` is in manuscript order.
-- For a citation: `id`, `state` (未承認 = not approved / 承認済 = approved / 要再確認 = needs re-review / 差し戻し = sent back / 差し戻し後に直された = fixed after send-back / 指示 = pointer), `sentence`, `fingerprint` (the sentence fingerprint), `evidence_fp` (the evidence fingerprint), `errors`, `notes`, `evidence`. How fingerprints are made is in §4.
+- `format`, `manuscript`, and `citations` at the top level. `citations` is in manuscript order.
+- For a citation: `id`, `state` (未承認 = not approved / 承認済 = approved / 要再確認 = needs re-review / 差し戻し = sent back / 差し戻し後に直された = fixed after send-back / 指示 = pointer), `sentence`, `fingerprint` (the sentence fingerprint), `evidence_fp` (the evidence fingerprint; empty string for a pointer citation and for a citation whose kind is outside the vocabulary), `errors`, `notes`, `evidence` (empty list for a pointer citation). How fingerprints are made is in §4.
 - `code` and `text` of the elements of `errors` and `notes`. What is frozen is the name and meaning of `code`; the wording of `text` (the message of check as it is, for display) is not.
 - `id` of an element of `evidence`. When the excerpt does not exist, the element has only `id` and `missing` (true). Otherwise it has `verbatim`, `searched_terms`, `strength`, `summary`, `not_said`,
   `secondary`, `translation`, `alternate_location`, `evidence_kind`, `written_by`, `source_check` (the value of the check against the original), `summary_checked` (the value of a valid summary confirmation, or null),
@@ -369,7 +369,7 @@ Fields that are not frozen (for reference; they may change without a version bum
 - For `evidence`, values the tool derives such as `location`, `match`, `grade`, `hits`, `needs_check`, and any other field not listed above.
 - At the top level, `candidates`, `excerpts_only`, the classifier verdict fields, and any other field not listed above.
 
-The issue codes are as follows. Only issues attached to a citation block are listed here; issues about excerpts, sources, or the manuscript as a whole are printed by `check` and do not appear here.
+The issue codes are as follows. Only issues attached to a citation block are listed here; issues about excerpts, sources, or the manuscript as a whole are printed by `check` and do not appear here. `orphan_block` is also printed only by `check` and does not appear in `citations` of `review --json`, because the block has no mark in the manuscript.
 Adding a code is a change to the frozen range (§11.2). A reader must not fail on a code it does not know.
 
 | code | list | meaning |
@@ -522,7 +522,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.14.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.15.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -694,6 +694,13 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   (2) Absence excerpts of sources with extraction diagnosis 4 get the human-check reason 「抽出に読めない字」 (§2.2). After `derive`, `check --strict` and `checkpoint` stop unless there is a check against the original.
   (3) The judgment of whether an extraction is garbled counts only kana and kanji as Japanese characters (§2.4). An extraction garbled into full-width symbols or alphanumerics gets the grade "garbled extraction"; redo it with `extract <key> --force` or OCR.
   (4) `publish --reference` was added (§12).
+- 0.15.0 changed values of frozen fields in the review JSON, and which citations the approval HTML shows. Field names, format names (`/1`), and the way fingerprints and the ID are made are unchanged.
+  (1) The top-level `manuscript`, which was already written, was added to the frozen fields (§5.2).
+  (2) A pointer citation has an empty string for `evidence_fp` and an empty list for `evidence`. Before, it had the fingerprint of empty evidence (`da39a3ee`) if it named no excerpt, and the fingerprint and list of the excerpts if it named any.
+  (3) The `state` of a citation whose kind is outside the vocabulary changed from 指示 (pointer) to 未承認 (not approved), and its `evidence_fp` is an empty string. It appears among the pending ones by default, and the approval HTML shows its errors and evidence in a card without decision inputs.
+  (4) `errors` and `notes` of citation blocks sharing an ID hold only the issues of each block.
+  (5) The judgment of whether an extraction is garbled (§2.4) counts after normalizing the text and the `common_words` setting to NFC. The grade of an extraction with decomposed accented letters may change (`derive` again).
+  Fields, fingerprints and records of the working files and the states of approvals and checks are unchanged, so no migration is needed. External displays that read the review JSON should expect an empty string as `evidence_fp` of a pointer citation.
 
 ### Migration steps for 0.5.0
 

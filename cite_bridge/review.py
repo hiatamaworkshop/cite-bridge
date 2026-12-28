@@ -64,10 +64,13 @@ def _page_image(key, bib, src, quote, outdir):
     if pdf is None or not pdf.exists():
         return None
     import pymupdf
-    out = Path(outdir) / f"{key}_p{page}.png"
-    if not out.exists():
-        out.parent.mkdir(parents=True, exist_ok=True)
-        pymupdf.open(pdf)[page - 1].get_pixmap(dpi=150).save(out)
+    with pymupdf.open(pdf) as doc:
+        if not (1 <= page <= len(doc)):  # 抽出テキストの頁数が PDF とずれているときは落とさず画像なしにする
+            return None
+        out = Path(outdir) / f"{key}_p{page}.png"
+        if not out.exists():
+            out.parent.mkdir(parents=True, exist_ok=True)
+            doc[page - 1].get_pixmap(dpi=150).save(out)
     return out
 
 
@@ -111,9 +114,11 @@ def absence_fields(ef, d):
 
 
 def needs_review(it):
-    """確認待ちか。未承認・要再確認・差し戻しの主張と、承認済でも根拠が欠けるか要約が未確認、または要ヒューマンチェックで有効な確認が無い主張。"""
-    if it["kind"] != "主張":
+    """確認待ちか。未承認・要再確認・差し戻しの主張と、承認済でも根拠が欠けるか要約が未確認、または要ヒューマンチェックで有効な確認が無い主張。種類が語彙外の引用も含める。"""
+    if it["kind"] == "指示":
         return False
+    if it["kind"] != "主張":
+        return True
     return it["state"] != "承認済" or not summaries_confirmed(it["evidence"]) or any(unconfirmed_source(e) for e in it["evidence"])
 
 
@@ -136,9 +141,10 @@ def model_approval_of(f, rec, fp, ev, excerpts):
             "text": text, "evidence": evidence, "approved_text": rec.get("承認時の本文", "") if text == "変わった" else ""}
 
 
-def issues_of(issues, cid):
-    """check の指摘のうち、引用 cid に付くものを {code, text} にする（SPEC §5.2）。"""
-    return [{"code": i.code, "text": str(i)} for i in issues if getattr(i, "cid", None) == cid]
+def issues_of(issues, cid, line=None):
+    """check の指摘のうち、引用 cid（重複ブロックがあるときは行 line）に付くものを {code, text} にする（SPEC §5.2）。"""
+    return [{"code": i.code, "text": str(i)} for i in issues
+            if getattr(i, "cid", None) == cid and (line is None or getattr(i, "line", None) == line)]
 
 
 def review_data(cids=None, images=None, include_done=False, all_orphans=False, checked=None):
@@ -222,33 +228,38 @@ def review_data(cids=None, images=None, include_done=False, all_orphans=False, c
         cid, f = b["id"], b["fields"]
         if cid not in pos or (cids and cid not in cids):
             continue
-        refs = [r.strip() for r in f.get("抜き書き", "").split(",") if r.strip()]
+        kind = f.get("種類", "")
+        refs = [r.strip() for r in f.get("抜き書き", "").split(",") if r.strip()] if kind != "指示" else []
         sent = sentence_at(text, pos[cid])
+        # 主張は抜き書きが無くても計る（check と approve の根拠の指紋と同じにする。C84）。指示と種類が不正な引用は、判断の対象でないので空
+        ev_fp = evidence_hash(refs, excerpt_fields, f.get("人の読み", "")) if kind == "主張" else ""
         mappr = None
-        if f.get("種類") == "主張":
-            fp_now, ev_now = fingerprint(sent), evidence_hash(refs, excerpt_fields, f.get("人の読み", ""))
-            state, extra = approval_state(f, b.get("records", {}), fp_now, ev_now)
-            mappr = model_approval_of(f, b.get("records", {}), fp_now, ev_now, excerpt_fields)
+        if kind == "主張":
+            fp_now = fingerprint(sent)
+            state, extra = approval_state(f, b.get("records", {}), fp_now, ev_fp)
+            mappr = model_approval_of(f, b.get("records", {}), fp_now, ev_fp, excerpt_fields)
             uncounted = uncounted_approval(state, extra, f, excerpt_fields)  # check と同じに数える（§3.2、C34）
             if uncounted:
                 state, extra = "未承認", f"承認を数えない（{uncounted}）"
-        else:
+        elif kind == "指示":
             state, extra = "指示", f.get("文献", "")
+        else:
+            state, extra = "未承認", f"種類が不正（{kind}）" if kind else "種類が空"
         evidence = [ev_of(r) for r in refs]
-        if not cids and not include_done and not needs_review({"kind": f.get("種類", ""), "state": state, "evidence": evidence}):
+        if not cids and not include_done and not needs_review({"kind": kind, "state": state, "evidence": evidence}):
             continue
         for e in evidence:
             add_image(e)
         ln_a = text.rfind("\n", 0, pos[cid]) + 1
         ln_z = text.find("\n", pos[cid])
         para = re.sub(r"\s{2,}", " ", text[ln_a:ln_z if ln_z >= 0 else len(text)]).strip()
-        item = {"id": cid, "kind": f.get("種類", ""), "state": state, "state_detail": extra,
-                "fingerprint": fingerprint(sent), "evidence_fp": evidence_hash(refs, excerpt_fields, f.get("人の読み", "")), "paragraph": para,
+        item = {"id": cid, "kind": kind, "state": state, "state_detail": extra,
+                "fingerprint": fingerprint(sent), "evidence_fp": ev_fp, "paragraph": para,
                 "line": text.count("\n", 0, pos[cid]) + 1, "section": heading_at(text, pos[cid]), "sentence": sent,
                 "fields": {n: f[n] for n in ("理由", "解釈", "人の読み", "人の読みの記入", "原文との差", "引用でない句", "記入", "承認", "承認の理由",
                                              "差し戻しの理由", "指摘") if f.get(n)},
-                "errors": issues_of(checked["errors"], cid),
-                "notes": issues_of(checked["notes"], cid),
+                "errors": issues_of(checked["errors"], cid, b["line"]),
+                "notes": issues_of(checked["notes"], cid, b["line"]),
                 "evidence": evidence, "model_approval": mappr, "commands": {},
                 # 承認済の承認者と種類（C42）。種類と系統は一覧に無ければ null
                 "approved_by": {"by": extra, "kind": approver_kind(extra), "family": approver_family(extra)} if state == "承認済" else None}
@@ -600,9 +611,31 @@ def review_page(data):
                  f'<p class="mut sm what">{E(what)}</p></article>')
         return "".join(h)
 
+    def invalid_card(it):
+        """種類が語彙の外の引用。エラーと根拠だけを出し、判断と指摘の入力は置かない（C84）。
+
+        review.js は article.card を判断のカードとして扱うので、section にする。根拠の要約の確認と原本での確認は、画面の全体から集まる。
+        """
+        cid = E(it["id"])
+        h = [f'<section class="card s-miss" id="{cid}" data-done="0">',
+             f'<header><b>〔{cid}〕</b><span class="st s-miss">{E(it["state"])}（{E(it["state_detail"])}）</span>'
+             f'<span class="mut">{E(it["section"])}・{it["line"]} 行</span></header><div class="body">']
+        h += [f'<p class="err">整合の崩れ：{E(e["text"].split(": ", 1)[-1])}</p>' for e in it["errors"]]
+        h.append('<p class="mut sm">種類を直すまで、承認も差し戻しもできない。</p>'
+                 f'<div class="sent">{E(it["sentence"])}<details class="inline"><summary>段落</summary>'
+                 f'<span class="para">{E(it["paragraph"])}</span></details></div>')
+        h += [ev_html(i, e, it["id"]) for i, e in enumerate(it["evidence"], 1)]
+        h.append("</div></section>")
+        return "".join(h)
+
     cards, meta = [], []
+    invalid_excerpts = {}  # 種類が不正な引用の根拠の要約の指紋。判断の対象でないので meta に入れず、要約の確認のためにここで持つ
     for it in data["citations"]:
+        if it["kind"] == "指示":
+            continue
         if it["kind"] != "主張":
+            cards.append((it["line"], invalid_card(it)))
+            invalid_excerpts.update({e["id"]: e["summary_fp"] for e in it["evidence"] if not e.get("missing")})
             continue
         cid = E(it["id"])
         sev = "ok" if it["state"] == "承認済" else ("miss" if it["errors"] else ("warn" if it["state"] != "未承認" else "info"))
@@ -667,7 +700,7 @@ def review_page(data):
     pending = sum(1 for it in data["citations"] if needs_review(it))
     n_cand = len(data.get("candidates", []))
     payload = json.dumps({"manuscript": data["manuscript"], "generated": data["generated"], "citations": meta,
-                          "orphans": {e["id"]: e["summary_fp"] for e in only}, "vfp": vfp, "images": images},
+                          "orphans": {**invalid_excerpts, **{e["id"]: e["summary_fp"] for e in only}}, "vfp": vfp, "images": images},
                          ensure_ascii=False).replace("</", "<\\/")
     by_html = ('<select id="by">' + "".join(f'<option value="{E(k)}">{E(k)}（{"人" if v == "human" else "モデル"}）</option>'
                                              for k, v in cfg.APPROVERS.items()) + "</select>") if cfg.APPROVERS else \
