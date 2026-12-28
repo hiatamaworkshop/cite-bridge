@@ -42,6 +42,8 @@ from .util import _sha256
 FORMAT = "cite-bridge-publication/1"
 SPEC = {"fingerprint": "sha1-8", "identity": "sha256-jcs"}  # 指紋（SPEC §4）と ID（§12.2）の定義の名前。定義を変えたら名前を変える
 RESULT_WORDS = {"一致": "match", "違う": "differs"}  # 原本での確認の結果。作業中のファイルの読み方は変えず、対応表にだけ持つ
+PLACE = "<公開物の DOI か URL>"  # 論文に書く文の置き場所。書き出すときには決まっていないので、書く人が埋める
+SPEC_URL = "https://github.com/hiatamaworkshop/cite-bridge/blob/v{version}/SPEC.md"  # main でなく版のタグを指す。開けるのはタグを公開した後
 SETTINGS = {"reference", "published_by", "license", "withhold_verbatim", "names", "notes", "replaces", "people"}
 
 
@@ -280,6 +282,18 @@ def _source_path(path):
     return "source/" + ("/".join(parts) if not p.is_absolute() and ".." not in p.parts else p.name)
 
 
+def statement(doc):
+    """論文か保管庫の説明の欄に書く文。数・ID・版は公開物の値を写す（書き写しの誤りを防ぐ。C85）。置き場所は書く人が埋める。"""
+    cov, version = doc["records"]["coverage"], doc["tool"]["version"]
+    excluded = f"、引用でないと除いたのは {cov['excluded']} 件" if cov["excluded"] else ""  # 書かないと、足しても全体にならない
+    return (f"この論文の引用の一部について、原典と突き合わせた記録を、cite-bridge {version} の公開物として公開している"
+            f"（置き場所 {PLACE}、ID {doc['id']}）。"
+            f"本文の出典 {cov['total']} 件のうち、内容を原典の記述と突き合わせたのは {cov['content_checked']} 件、"
+            f"文献が書誌にあることだけを見たのは {cov['source_only']} 件{excluded}で、"
+            f"残る {cov['unmarked']} 件については何も確かめていない。"
+            f"記録の形と確かめ直し方は、cite-bridge の仕様（{SPEC_URL.format(version=version)}）の §12 と §4 にある。")
+
+
 def cmd_publish(args):
     """チェックポイントの地点から、公開物を書き出す（SPEC §12）。マニフェストと今のファイルが合うときだけ書く。"""
     conf = settings()
@@ -323,4 +337,5 @@ def cmd_publish(args):
     no_doi = [s["key"] for s in c["sources"] if not s["doi"]]
     print(f"  DOI: 文献 {len(c['sources'])} 件のうち、書誌に DOI があるもの {len(c['sources']) - len(no_doi)}"
           + (f"、無いもの {len(no_doi)}（{', '.join(no_doi)}）。DOI のある文献は、書誌に書いてから書き出し直す" if no_doi else ""))
-    print("  ID を論文の本文か補足資料に書くと、読み手が受け取った公開物を確かめられる")
+    print("  論文の本文か補足資料と、保管庫の説明の欄に書く文（置き場所を埋め、仕様の URL が開けるかを確かめる）:")
+    print(f"  {statement(doc)}")

@@ -179,16 +179,27 @@ python tools/cite-bridge/bridge.py publish -o <フォルダ> [--checkpoint <マ�
 
 - It writes only when no file has changed since the manifest and the current `check --strict` passes. Otherwise it lists the files that differ and refuses. Write `checkpoint` again, then `publish`.
 - Working files are not changed. Point to a folder that does not exist or is empty (a published package is never rewritten; to correct one, release a new package and put the previous ID in the setting `replaces`).
-- Write the ID that `publish` prints (`sha256-…`) in the paper or its supplementary material. Readers can recompute the ID of the package they received and check that it is the same one.
+- `publish` prints a statement (in Japanese) to put in the paper. It contains the counts of the scope covered, the package ID (`sha256-…`) and where the specification is. Put it in the paper or its supplementary material, and in the description field of the repository that hosts the package.
+  - Fill in `<公開物の DOI か URL>` (the DOI or URL of the package) once the place is decided.
+  - The URL of the specification points to the tag of the version that wrote the package. Before using it, confirm that it opens (that the tag of that version is public). `publish` does not use the network, so it does not check this.
+  - Do not change the counts. If the number of citations that were not covered is left out, readers may take it that every citation was checked.
+  - For a paper in English, copy the values from the printed statement into this form. Leave out the part in square brackets when no source was excluded.
+
+```
+For some of the citations in this paper, the records of checking them against the original sources are published as a cite-bridge <version> package (available at <DOI or URL of the package>, ID <ID>). Of the <total> source references in the text, the content of <content_checked> was checked against the original, <source_only> were only confirmed to be in the bibliography, [<excluded> were excluded as not being citations,] and nothing was checked for the remaining <unmarked>. The form of the records and how to check them again are in §12 and §4 of the cite-bridge specification (<URL of the specification>).
+```
+
+- Readers can recompute the ID of the package they received and check that it is the same as the one in the paper.
   The ID is determined by the content and the records of checks only; it does not depend on who published it, when, the pointer to the published paper (`reference`), or the tool version. Adding the DOI after the ID is written in the paper does not change the ID.
   A DOI decided after submission is passed with `publish --reference`. Rewriting the configuration would make it differ from the manifest.
 - A source is pointed to by its bibliography entry, DOI, URL, retrieval date and the fingerprint of the file the author used. The DOI is the first handle by which a reader gets the same source, so write the DOI in the bibliography for every source that has one ("DOI" below).
   `publish` reports the number and keys of sources without a DOI.
-- If you deposit the package in a repository that issues DOIs (Zenodo and the like), the package itself gets a DOI. That DOI cannot be written inside the package (it would change the ID). Write the package ID in the repository's description field, and give both the ID and the package's DOI in the paper.
+- If you deposit the package in a repository that issues DOIs (Zenodo and the like), the package itself gets a DOI. That DOI cannot be written inside the package (it would change the ID). Write this DOI as the place in the statement for the paper.
 - Only citations that have a mark in the manuscript, and the excerpts they rest on, are released. Extracted text, page images, surrounding sentences, the full manuscript and the originals are not.
 - Only `publication.json` is written. The source files (citations, excerpts, settings, manifest) are not attached, because they contain surrounding sentences, excerpts no citation rests on, and remarks (only their names and fingerprints are kept; for excerpt files, only those of sources that appear in the package).
 - Verbatim text is released by default. For sources you cannot confirm may be released, list the key (or the excerpt ID) in `withhold_verbatim`. A withheld excerpt is released as fingerprints and location only.
   Which sources' verbatim text may be released is for the person publishing to confirm. The tool does not judge.
+  Withholding keeps the text out of the package; it is not a way to keep it secret. When the verbatim text is short, or part of it is quoted in the paper, a reader can make candidate sentences and find it by checking them against `verbatim_sha256` (SPEC.md §12.3).
 - With `names = "hide"`, names of approvers and checkers are not released; only whether each is a human or a model (and the model family) is. In that case each `written_by` value becomes only the kind and the date. `notes = "hide"` leaves out approval notes and the notes of checks against the original.
 
 Settings go in `[publication]` in bridge.toml (the keys are listed in SPEC.md §9). `published_by` is required.
@@ -215,6 +226,7 @@ gpg --detach-sign --armor publication.json
 
 A DOI is the first handle by which readers and AIs reach the same source. URLs change and bibliography entries vary in how they are written, but a DOI stays.
 
+- A package does not record whether retractions or corrections of the sources were checked (SPEC.md §12.5). Those who examine the citations use the DOI to look up retractions and corrections at that time.
 - When a source has a DOI, always write it in the bibliography: in the doi field for BibTeX and CSL-JSON, and for keyline as `https://doi.org/10.…` in the bibliography line (`doi:10.…` is also read).
 - Confirm the DOI before you start writing excerpts. Resolving the DOI also tells you whether the PDF at hand is the publisher's version or the author's version (a preprint). Pages and characters differ between versions, so say in the bibliography which version you read.
 - Books, web sources and old papers may have no DOI. Do not force one. `check` and `grade` only count and report sources without a DOI; they do not make it a pending item.

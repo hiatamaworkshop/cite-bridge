@@ -850,6 +850,7 @@ Verbatim text is released by default. For the sources (`doe2020`) and excerpts (
 - The searched terms of an absence excerpt are the writer's own text, so they are published even for a source listed in `withhold_verbatim`. A reader can search the same terms in their own copy of the original.
 - The `verbatim_published` of a source that has a withheld excerpt is false.
 - The verbatim fingerprint and summary fingerprint of a withheld excerpt, and the evidence fingerprint of a citation that rests on it, cannot be recomputed from the package alone.
+- Withholding keeps the verbatim text out of the package; it is not a way to keep it secret. When the text is short, or part of it is quoted in the paper's sentence, a reader can make candidate sentences and find it by checking them against `verbatim_sha256`.
 
 ### 12.4 Names
 
@@ -868,6 +869,7 @@ How the reader gets the string from the original (PDF extraction, OCR) is not de
 `derived.match` is the matching result the writing tool produced (§2.2) and includes levels looser than exact match. Redoing looser matching is a hint left to each implementation.
 
 What a package does not guarantee: whether the source supports the claim (that is the approver's judgment), whether an approver really is that person, and whether the writing side's `derived` is right.
+Nor does a package record whether retractions or corrections of the sources were checked. Such a record soon goes out of date, so the reading side uses `doi` to look up the information at that time.
 
 A package speaks only for the citations cite-bridge covered. Nothing was checked about the citations counted in `unmarked` of `records.coverage` (when `has_uncovered` is true).
 For the citations counted in `source_only`, only the presence of the source in the bibliography was checked, not the content. Even when `has_uncovered` is false, it does not mean that every citation in the paper is correct.
@@ -880,3 +882,16 @@ A published package stays as it is, and readers come with later versions of tool
 - The definition of `cite-bridge-publication/1` and the definitions named in `spec` (`sha1-8`, `sha256-jcs`) stay in later versions of this specification. To change the form, raise the number in the format name and keep the definition of the previous number.
 - The fields that never change are `format`, `id` and `spec`. With these three, the reading side knows by which definitions to read the rest.
 - Whether a later version of cite-bridge reads packages of an older number is not promised.
+
+### 12.7 Fields that are easy to misread
+
+| Field | How to read it |
+|---|---|
+| `derived.human_check` | The reason a human check is needed, not the result of a check. Whether it was checked is in `records.source_checks` |
+| 「一致」 in `derived.match` | The writing side's tool found the verbatim text in the extracted text (§2.2) |
+| 「一致」 in `result` of `records.source_checks` | The checker recorded that the excerpt is as in the original. For an absence excerpt it means "the original does not mention it"; even when a searched term has hits, the result is 「一致」 if the checker judged that they have another meaning (§2.1) |
+| 「一致」 in `diff` of `content.citations` | The kind of difference between the manuscript's sentence and the original text: the writer's entry that it is not a paraphrase (§3.1) |
+| `verbatim_fingerprint` of an absence excerpt | The fingerprint of the searched terms, not of verbatim text (§4). It does not show that anything was compared with a sentence of the original |
+| `verbatim_published` | True unless the verbatim text is set to be withheld. It is also true for a source without excerpts (one with pointer citations only), so it does not mean that verbatim text is included |
+| `grade` | The state of the material the author has at hand (§2.4). It is neither the result of checking a citation nor an offer of the material to the reader |
+| `spans` and `parens` in `coverage` | `spans` is the number of source references (without those excluded as not being citations) and `parens` is the number of parentheses. Two sources in one pair of parentheses count as 2 in `spans` and 1 in `parens`. Read the scope covered from `total` and its parts (§8) |
