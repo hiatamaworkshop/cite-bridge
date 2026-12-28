@@ -226,6 +226,9 @@ A DOI is the first handle by which readers and AIs reach the same source. URLs c
 - In the 「網羅」 (coverage) line, check gives the number of source-like items in the manuscript (with the number of parentheses) that have no mark. This tool checks nothing about citations without a mark.
   「確認待ち 0」 (0 pending) and checkpoint are about the state of marked citations, not a check of all citations in the manuscript. List them with coverage.
   The pattern is a lower-bound guide to counting; sources not in parentheses are not counted. Coverage is counted per source (the inside of a parenthesis is split at 「;」 and 「；」), and parentheses that are only a page or ibid. count as one repetition of the preceding source.
+  The default pattern cannot count a manuscript with numbered citations (`[1]`) or `[@key]`. If there are marks but the count is 0, check gives a NOTE; set `pattern` in `[coverage]` to match the manuscript.
+- A published package carries the total and the numbers whose content was compared (claims), whose source was only found in the bibliography (pointers), that were excluded as not citations, and that were not covered, together with how they were counted (SPEC.md §8).
+  When the paper mentions cite-bridge, do not claim checks beyond the scope covered. Do not turn a claim into a pointer or 「引用でない」 (not a citation) to raise the numbers.
 - Sources without a mark become candidates, and a person accepts them. The roles: the tool picks up, narrows, checks and writes; the writer AI chooses and writes the interpretation fields;
   a person accepts.
   1. propose makes a worksheet (`candidates/work.md` and `work.json`) per parenthesis of sources without a mark. It shows the clause the parenthesis covers, key candidates from the bibliography,
@@ -296,6 +299,7 @@ language = "ja"                                  # language of the names of deri
 [coverage]
 # pattern = '…'                                  # parentheses that look like sources (default: parentheses containing a year); counted in sentences without a mark
 # repeat_pattern = '…'                           # parentheses that are only a page or ibid. (defaults include 「（同書…）」「（同）」「（p.49）」); not sources, counted as one repetition of the preceding source
+# declared_total = 120                           # total number of citations in the manuscript as counted by the author (optional); only added to the package, not checked
 [hook]
 # watch = ["extra/dir"]                          # paths pre-commit watches besides those the settings point to
 ```

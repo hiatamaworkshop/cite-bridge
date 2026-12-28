@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.15.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.16.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -522,7 +522,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.15.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.16.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -537,7 +537,21 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 (tool.sha256: fingerprint of the tool's source; tool.commit: last commit of the tool's folder, or null; checkpoint: UTC time; by: the submitter, or null.)
 
 `coverage` holds the coverage counts: `spans` (number of sources, excluding those recorded as not citations), `in_marked_sentences` (sources with a mark), `unmarked` (sources without a mark),
-`parens` (number of parentheses; a parenthesis split into several sources counts as one), `excluded` (number recorded as not citations).
+`parens` (number of parentheses; a parenthesis split into several sources counts as one), `excluded` (number of sources recorded as not citations that are still in the current manuscript).
+The following keys show the scope cite-bridge covered.
+
+| Key | Value |
+|---|---|
+| `total` | Everything counted: the sum of `content_checked`, `source_only`, `excluded` and `unmarked` |
+| `content_checked` | Sources tied to the mark of a claim citation. Their content was compared with the evidence |
+| `source_only` | Sources tied to the mark of a pointer citation. Only the presence of the source in the bibliography was checked (§3.1) |
+| `counted` | Whether the whole could be counted. false if there are marked citations but `total` is 0, otherwise true |
+| `has_uncovered` | Whether there are citations not covered. true if `unmarked` is 1 or more, false if 0. null if `counted` is false |
+| `declared_total` | The total the author counted (the setting `declared_total`, §9), or null. A difference from `total` is not checked |
+| `method` | How it was counted. `pattern` and `repeat_pattern` are the regular expressions used, `default` is true / false for whether both are the defaults |
+
+`total` counts, per source, the parentheses that match the pattern. Its unit differs from the number of citation blocks, and the two may not agree.
+For a manuscript where `counted` is false, check gives a NOTE, and `check --strict` and `checkpoint` stop. Set `pattern` to match how the manuscript writes its citations.
 `source_checks` is the tally of the checks against the original (§2.1): `marked` (excerpts with the human-check mark), `done` (checked), `by_kind` (per kind of checker), `pending` (remaining).
 `by` is the name given to `checkpoint --by`, or null.
 `decided_by` is the breakdown of who judged. Each of `approvals` (citation approvals whose current state is approved), `source_checks` (records of checks against the original, regardless of the human-check mark) and `summary_checks` (summary checks) has `counted` and `uncounted`.
@@ -563,7 +577,7 @@ A template is in the "設定" (Settings) section of SKILL.md. The table lists th
 | detect | common_words | Adds frequent words used to see whether an extraction is readable |
 | approvers | <name> = human / model / model:<family> | Who can approve, and their kind. For a model, write its family (the provider and so on, e.g. `model:anthropic`), used to see independence from the writer (condition 3 of §2.1). The family is written in ASCII, and the tool stops otherwise (it becomes a key in a published package; §12.2). List the writers of excerpts and citations too. If omitted, names are not checked. Only approvals by human approvers count as approved for citations (approval.count_model also counts models; §3.2) |
 | approval | count_model | If true, an approval of a citation by a model independent of the writer counts as approved (default false; §3.2) |
-| coverage | pattern, repeat_pattern | Regular expression for parentheses that look like sources (default: parentheses containing a year), and for parentheses that are only a page or "ibid." (default below) |
+| coverage | pattern, repeat_pattern, declared_total | Regular expression for parentheses that look like sources (default: parentheses containing a year), and for parentheses that are only a page or "ibid." (default below). declared_total is the total number of citations the author counted (an integer of 0 or more, optional; §8) |
 | hook | watch | Paths pre-commit watches besides those the settings point to |
 | classifier | provider, model, endpoint, max_chars, types | Classifier provider and limits (§6.4). Do not write the key (docs/classifier.md) |
 | publication | published_by, license, reference, withhold_verbatim, names, notes, replaces, people | Settings for writing a published package (§12). Read only by `publish`. published_by (who publishes) is required. withhold_verbatim lists source keys or excerpt IDs whose verbatim text is withheld. names and notes are show (default) or hide. people is `<name> = { orcid = "…" }` |
@@ -701,6 +715,11 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   (4) `errors` and `notes` of citation blocks sharing an ID hold only the issues of each block.
   (5) The judgment of whether an extraction is garbled (§2.4) counts after normalizing the text and the `common_words` setting to NFC. The grade of an extraction with decomposed accented letters may change (`derive` again).
   Fields, fingerprints and records of the working files and the states of approvals and checks are unchanged, so no migration is needed. External displays that read the review JSON should expect an empty string as `evidence_fp` of a pointer citation.
+- 0.16.0 added keys to `coverage` in the manifest and the package that show the scope cite-bridge covered (`total`, `content_checked`, `source_only`, `counted`, `has_uncovered`, `declared_total`, `method`; §8).
+  `excluded` now counts only what is still in the current manuscript. Before, it also counted records whose sentence had changed and was no longer there. `declared_total` was added to the `[coverage]` settings (§9).
+  `coverage` in a package is now the result of the check at the time of writing, not a copy from the manifest. The format names (`/1`) and the way fingerprints and the ID are made are unchanged, but `coverage` is part of the ID, so writing the same set again changes the package ID. Packages already published stay as they are.
+  For a manuscript with marked citations but no source-like items (numbered citations such as `[1]`, or `[@key]`), check now gives a NOTE, and `check --strict` and `checkpoint` stop.
+  Setting `pattern` in `[coverage]` to match how the manuscript writes its citations lets it pass (for example `pattern = '\[\d+\]'`). Citations, excerpts and approval records need no change.
 
 ### Migration steps for 0.5.0
 
@@ -797,7 +816,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
   A pointer citation has an empty `excerpts`, the bibliography key in `source`, and an empty string as `evidence_fingerprint`.
 - The three lists in `records` hold only counted records (approvals counted as approved, valid summary checks, valid checks against the original; §2.1, §3.2), and only those about released excerpts and citations.
   Each record carries the fingerprint at the time of the check. `kind` is the kind in the approvers list (human / model), or `unlisted` for someone not in the list or when there is no list. `family` is the model family, normalized as in `decided_by` of the manifest (NFKC, surrounding whitespace removed, case folded), or null.
-  `decided_by`, `coverage` and `classifier` are copies of the manifest fields of the same names (§8). The summary-check and source-check counts in `decided_by` can exceed the listed records by the excerpts that were not released.
+  `decided_by` and `classifier` are copies of the manifest fields of the same names (§8). `coverage` has the same form as in the manifest and is counted again at the time of writing. The summary-check and source-check counts in `decided_by` can exceed the listed records by the excerpts that were not released.
 - `publication.reference` points to the published paper (a DOI or URL). It is decided after the ID is written in the paper, so it sits on the side the ID does not cover.
   `publication.files` gives the fingerprints of the source files. Each name is written as a path under `source/`. The files are not attached, so `included` is false. `publication.json` itself is not listed.
   Only the excerpt files of sources in `content.sources` are listed (a file name is a source key, so this keeps other sources from showing; cite-bridge up to 0.12.0 listed all of them).
@@ -849,6 +868,10 @@ How the reader gets the string from the original (PDF extraction, OCR) is not de
 `derived.match` is the matching result the writing tool produced (§2.2) and includes levels looser than exact match. Redoing looser matching is a hint left to each implementation.
 
 What a package does not guarantee: whether the source supports the claim (that is the approver's judgment), whether an approver really is that person, and whether the writing side's `derived` is right.
+
+A package speaks only for the citations cite-bridge covered. Nothing was checked about the citations counted in `unmarked` of `records.coverage` (when `has_uncovered` is true).
+For the citations counted in `source_only`, only the presence of the source in the bibliography was checked, not the content. Even when `has_uncovered` is false, it does not mean that every citation in the paper is correct.
+The counts of the whole (`total`, `excluded`, `declared_total`, and the way of counting in `method`) and the kinds of approvers (human / model) are the author's statement. A reader can count the citations in the paper and compare with `total`.
 
 ### 12.6 Version promise for published packages
 

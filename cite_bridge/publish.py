@@ -165,8 +165,8 @@ def _source_entry(key, bib, grade, txt, withheld):
             "grade": grade, "file": file, "verbatim_published": not withheld}
 
 
-def build(manifest, conf, published_at):
-    """公開用の JSON（辞書）を作る。書き込まない。"""
+def build(manifest, conf, published_at, coverage):
+    """公開用の JSON（辞書）を作る。書き込まない。coverage は今の検査の網羅の数（前の版のマニフェストには無い欄がある。C86）。"""
     hide = conf["names"] == "hide"
     notes = conf["notes"] == "show"
     withhold = set(conf["withhold_verbatim"])
@@ -260,7 +260,7 @@ def build(manifest, conf, published_at):
                                    "file": {"path": mfile.get("path"), "sha256": mfile.get("sha256")}},
                     "sources": sources, "excerpts": excerpts, "citations": citations},
         "records": {"approvals": approvals, "summary_checks": summary_checks, "source_checks": source_checks,
-                    "decided_by": manifest.get("decided_by", {}), "coverage": manifest.get("coverage", {}),
+                    "decided_by": manifest.get("decided_by", {}), "coverage": coverage,
                     "classifier": manifest.get("classifier")},
         # 発表した論文の指し方は ID に入れない（論文に ID を書いてから DOI が決まるので、中身に入れると順序が循環する）
         "publication": {"published_by": conf["published_by"], "published_at": published_at, "license": conf.get("license") or None,
@@ -298,7 +298,7 @@ def cmd_publish(args):
     if r["errors"] or r["notes"]:  # マニフェストの後に道具を替えたなど、ファイルは同じでも今の検査を通らない場合
         sys.exit(f"--- 公開物を書かなかった（今の検査で整合の崩れ {len(r['errors'])} 件、確認待ち {len(r['notes'])} 件。check で確かめる）")
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    doc = build(manifest, conf, now)
+    doc = build(manifest, conf, now, r["coverage"])
 
     # 元のファイル（引用・抜き書き・設定・マニフェスト）は、名前と指紋だけを残して添えない。
     # 前後の文、引用の無い抜き書き、指摘、名前など、公開物に出さないもの（§12）を含むため（C80）
@@ -316,6 +316,10 @@ def cmd_publish(args):
     print(f"ok publish: {(out / 'publication.json').as_posix()}")
     print(f"  ID: {doc['id']}")
     print(f"  引用 {len(c['citations'])} 件、抜き書き {len(c['excerpts'])} 件（逐語を外したもの {kept} 件）、文献 {len(c['sources'])} 件")
+    cov = r["coverage"]
+    print(f"  網羅: 原稿の出典らしきもの {cov['total']} 件 = 内容を根拠と突き合わせたもの {cov['content_checked']} + 文献の存在だけ {cov['source_only']}"
+          f" + 引用でないと判断したもの {cov['excluded']} + 受け持っていないもの {cov['unmarked']}"
+          + ("" if cov["declared_total"] is None else f"（著者が数えた全体 {cov['declared_total']}）"))
     no_doi = [s["key"] for s in c["sources"] if not s["doi"]]
     print(f"  DOI: 文献 {len(c['sources'])} 件のうち、書誌に DOI があるもの {len(c['sources']) - len(no_doi)}"
           + (f"、無いもの {len(no_doi)}（{', '.join(no_doi)}）。DOI のある文献は、書誌に書いてから書き出し直す" if no_doi else ""))

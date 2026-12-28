@@ -7,7 +7,7 @@ import unicodedata
 
 
 TOOL_NAME = "cite-bridge"
-TOOL_VERSION = "0.15.0"  # 形式（欄・判断ファイル・マニフェスト）を変えたら副版を上げる（SPEC §11.2）。数え方の直しでも上げる。マニフェストに記録する
+TOOL_VERSION = "0.16.0"  # 形式（欄・判断ファイル・マニフェスト）を変えたら副版を上げる（SPEC §11.2）。数え方の直しでも上げる。マニフェストに記録する
 
 # 設定（bridge.toml）から main で埋める
 CONFIG = Path("bridge/bridge.toml")
@@ -31,6 +31,9 @@ COUNT_MODEL = False  # 書き手と独立な model の引用の承認を承認�
 COVER_RE = re.compile(r"[（(][^（）()\n]*?(?<!\d)(?:19|20)\d{2}[a-z]?(?![\d年月日-])[^（）()\n]*[）)]")
 # 頁だけ・同書の括弧（coverage.repeat_pattern で替える）。出典ではなく前の出典の繰り返しとして一件に数える
 REPEAT_RE = re.compile(r"[（(](?:同書[^（）()\n]*|同上|同|ibid\.?[^（）()\n]*|pp?\.\s?\d[^（）()\n]*)[）)]")
+
+COVER_DEFAULTS = (COVER_RE.pattern, REPEAT_RE.pattern)  # 既定から変えたかを公開物に書くため（SPEC §8、C86）
+DECLARED_TOTAL = None  # 著者が数えた、原稿の引用の全体の数（coverage.declared_total）。検査はしない
 
 
 def load_config(path, citations=None):
@@ -89,6 +92,10 @@ def load_config(path, citations=None):
         COVER_RE = re.compile(c["coverage"]["pattern"])
     if c.get("coverage", {}).get("repeat_pattern"):
         REPEAT_RE = re.compile(c["coverage"]["repeat_pattern"])
+    global DECLARED_TOTAL
+    DECLARED_TOTAL = c.get("coverage", {}).get("declared_total")
+    if DECLARED_TOTAL is not None and (type(DECLARED_TOTAL) is not int or DECLARED_TOTAL < 0):  # true・false は int に入るので型で見る
+        sys.exit(f"coverage.declared_total は 0 以上の整数（{DECLARED_TOTAL!r}）")
     OUTPUT_LANG = c.get("output", {}).get("language", OUTPUT_LANG)
     global WATCH_EXTRA
     WATCH_EXTRA = [Path(x) for x in c.get("hook", {}).get("watch", [])]

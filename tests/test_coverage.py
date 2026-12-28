@@ -112,7 +112,7 @@ class CoverageCliTest(unittest.TestCase):
         self.assertIn("manuscript.md:7  Smith, 2010（括弧 （Doe, 2020; Smith, 2010） の出典 2/2）", out)
         self.assertIn("manuscript.md:7  （p.49）  （", out)
         self.assertIn("--- 出典らしきもの 4（括弧 3）、印のある文 1、印の無い文 3", out)
-        self.assertIn("網羅: 原稿の出典らしきもの 4（括弧 3）のうち、印のあるもの 1、印の無いもの 3", self.run_bridge("check")[1])
+        self.assertIn("網羅: 原稿の出典らしきもの 4（括弧 3）のうち、印のあるもの 1（主張 1、指示 0）、印の無いもの 3", self.run_bridge("check")[1])
 
     def test_manifest_counts_parens(self):
         self._manuscript("\n二つの出典（Doe, 2020; Smith, 2010）を並べる。\n")

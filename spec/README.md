@@ -30,6 +30,7 @@ cite-bridge でない実装（公開物を読む側の道具など）が、[SPEC
 - `format`・`spec`・`content`・`records` から計算し直した ID が、`id` と合うこと（SPEC §12.2）。
 - `content` の値から計算し直した指紋（逐語、要約、本文、根拠）と `verbatim_sha256` が、書いてある値と合うこと（SPEC §4、§12.3）。
 - `records` の各記録の指紋が、`content` の今の指紋と合うこと。承認の内訳（`decided_by` の `approvals` の `counted`）が、並んだ承認と合うこと（SPEC §12.5）。
+- `records.coverage` の `total` が、`content_checked`・`source_only`・`excluded`・`unmarked` の和と合うこと。`counted` が true なら、`has_uncovered` が `unmarked` が 1 以上かどうかと合うこと（SPEC §8）。
 
 公開物は元のファイル（`source/`）を添えない（SPEC §12）。`publication.files` の `included` はすべて false で、指紋だけが残っている。
 

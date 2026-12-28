@@ -1017,7 +1017,7 @@ class BridgeTest(unittest.TestCase):
         self.write("manuscript.md", self.read("manuscript.md") + "\n印の無い引用がある（Smith, 2010）。製品の頁もある（Acme, Docs page）。\n")
         self.run_bridge("derive")
         out = self.run_bridge("check")[1]
-        self.assertIn("出典らしきもの 2（括弧 2）のうち、印のあるもの 1、印の無いもの 1", out)  # 既定は年の括弧だけ
+        self.assertIn("出典らしきもの 2（括弧 2）のうち、印のあるもの 1（主張 1、指示 0）、印の無いもの 1", out)  # 既定は年の括弧だけ
         code, out = self.run_bridge("coverage")
         self.assertIn("manuscript.md:7  （Smith, 2010）", out)
         self.write("bridge/bridge.toml", CONFIG + "[coverage]\npattern = '[（(][^（）()]*\\d{4}[^（）()]*[）)]|[（(][A-Z]\\w*, [^（）()]+[）)]'\n")
@@ -1027,7 +1027,7 @@ class BridgeTest(unittest.TestCase):
         # 一文に出典が二つあり印が一つなら、印の無い括弧は印の無い出典として数える
         self.write("manuscript.md", self.read("manuscript.md").replace("（Doe, 2020）〔c001〕。", "（Doe, 2020）〔c001〕、Smith（2010）も同じである。"))
         self.run_bridge("derive")
-        self.assertIn("印のあるもの 1、印の無いもの 1", self.run_bridge("check")[1])
+        self.assertIn("印のあるもの 1（主張 1、指示 0）、印の無いもの 1", self.run_bridge("check")[1])
 
     # ---- 候補（作業票・下書き・受け入れ）
 

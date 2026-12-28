@@ -16,11 +16,11 @@ from .manuscript import (
     independence_code,
     uncounted_code,
     approver_label,
+    coverage_counts,
     coverage_of,
     evidence_hash,
     fingerprint,
     heading_at,
-    load_excluded,
     mark_keys,
     manuscript_marks,
     mask_comments,
@@ -376,14 +376,15 @@ def run_check():
         unused = unreferenced_excerpts(blocks, excerpts)
         if unused:  # 消し忘れか、後で使うために残したかは書き手にしか分からないので、確認待ちにしない（C77）
             infos.append(f"この引用のファイルのどの引用からも参照されない抜き書き: {len(unused)} 件（{', '.join(unused)}）")
-        cov_marked, cov_unmarked, parens = coverage_of(text, bib, mark_keys(blocks))
-        coverage = {"spans": cov_marked + len(cov_unmarked), "in_marked_sentences": cov_marked, "unmarked": len(cov_unmarked), "parens": parens}
-        n_ex = len(load_excluded())
-        coverage["excluded"] = n_ex
-        if coverage["spans"]:
-            infos.append(f"網羅: 原稿の出典らしきもの {coverage['spans'] + n_ex}（括弧 {parens}）のうち、印のあるもの {cov_marked}、"
-                         f"印の無いもの {len(cov_unmarked)}" + (f"、引用でないと判断したもの {n_ex}" if n_ex else "")
-                         + "（印の無いものはこのツールが確かめていない。一覧は coverage、候補づくりは propose）")
+        coverage = coverage_counts(text, bib, blocks)
+        if coverage["total"]:
+            infos.append(f"網羅: 原稿の出典らしきもの {coverage['total']}（括弧 {coverage['parens']}）のうち、印のあるもの {coverage['in_marked_sentences']}"
+                         f"（主張 {coverage['content_checked']}、指示 {coverage['source_only']}）、印の無いもの {coverage['unmarked']}"
+                         f"、引用でないと判断したもの {coverage['excluded']}"
+                         "（印の無いものはこのツールが確かめていない。一覧は coverage、候補づくりは propose）")
+        elif not coverage["counted"]:  # 全体の数が無いまま公開物に出ると、範囲が分からない（C86）
+            notes.append(f"{target}: 印のある引用があるのに、出典らしきものが 0 件で、引用の全体を数えられていない"
+                         "（設定の coverage.pattern を、原稿の引用の書き方に合わせる）")
         pend = sum(1 for c in load_candidates()["items"].values() if c.get("status") == "pending")
         if pend:
             infos.append(f"候補: 人の判断を待つもの {pend} 件（review --html）")

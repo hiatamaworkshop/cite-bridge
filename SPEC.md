@@ -5,7 +5,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 この文書は、道具が読み書きするファイルの形式の正本である。実装（bridge.py と cite_bridge/）と食い違ったときは、この文書に合わせて実装か文書を直す。
 使い方と運用の作法は SKILL.md にある。
 
-- 形式の版: 0.15.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
+- 形式の版: 0.16.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
 - 文字コードは UTF-8、改行は LF。
 - 欄名と値は日本語を正とし、英語の別名も受ける（§10）。内部では日本語にそろえる。
 
@@ -503,7 +503,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.15.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.16.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -516,7 +516,21 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 ```
 
 `coverage` は網羅の数である。`spans`（引用でないと記録したものを除く出典の数）、`in_marked_sentences`（印のある出典）、`unmarked`（印の無い出典）、
-`parens`（括弧の数。出典ごとに分けた括弧は一つに数える）、`excluded`（引用でないと記録した数）。
+`parens`（括弧の数。出典ごとに分けた括弧は一つに数える）、`excluded`（引用でないと記録した出典のうち、今の原稿に残っている数）。
+次の鍵は、cite-bridge が受け持った範囲を示す。
+
+| 鍵 | 値 |
+|---|---|
+| `total` | 数えた全体。`content_checked`・`source_only`・`excluded`・`unmarked` を足したもの |
+| `content_checked` | 主張の引用の印に結んだ出典。内容を根拠と突き合わせたもの |
+| `source_only` | 指示の引用の印に結んだ出典。文献が書誌にあることだけを見たもの（§3.1） |
+| `counted` | 全体を数えられたか。印のある引用があるのに `total` が 0 なら false、ほかは true |
+| `has_uncovered` | 受け持っていない引用があるか。`unmarked` が 1 以上なら true、0 なら false。`counted` が false なら null |
+| `declared_total` | 著者が数えた全体の数（設定の `declared_total`。§9）。無ければ null。`total` との違いは検査しない |
+| `method` | 数え方。`pattern` と `repeat_pattern` は使った正規表現の文字列、`default` は二つとも既定のままかの true / false |
+
+`total` は、パターンに当たる括弧を出典ごとに数えた値である。引用のブロックの数とは単位が違い、一致しないことがある。
+`counted` が false になる原稿では、check が NOTE を出し、`check --strict` と `checkpoint` が止まる。原稿の引用の書き方に合わせて `pattern` を設定する。
 `source_checks` は原本での確認（§2.1）の集計で、`marked`（印のある抜き書き）、`done`（確認済）、`by_kind`（確認者の種類ごと）、`pending`（残り）。
 `by` は `checkpoint --by` の名前で、無ければ null。
 `decided_by` は、誰が判断したかの内訳である。`approvals`（引用の承認のうち、今の状態が承認済のもの）、`source_checks`（原本での確認の記録。要ヒューマンチェックの印に依らない）、`summary_checks`（要約の確認）のそれぞれが、`counted` と `uncounted` を持つ。
@@ -542,7 +556,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 | detect | common_words | 抽出が読めるかを見る頻出語を足す |
 | approvers | <名前> = human / model / model:<系統> | 承認できる者と種類。model には系統（提供元など。例 `model:anthropic`）を書き、書き手との独立を見るのに使う（§2.1 の条件 3）。系統は ASCII で書き、そうでなければ道具は止まる（公開物の鍵になる。§12.2）。抜き書きと引用の書き手も載せる。省くと名前を問わない。引用の承認は human の者だけを承認済に数える（approval.count_model で model も数える。§3.2） |
 | approval | count_model | true なら、書き手と独立な model の引用の承認を承認済に数える（既定 false。§3.2） |
-| coverage | pattern, repeat_pattern | 出典らしき括弧の正規表現（既定は年を含む括弧）と、頁だけ・同書の括弧の正規表現（既定は下） |
+| coverage | pattern, repeat_pattern, declared_total | 出典らしき括弧の正規表現（既定は年を含む括弧）と、頁だけ・同書の括弧の正規表現（既定は下）。declared_total は著者が数えた引用の全体の数（0 以上の整数、任意。§8） |
 | hook | watch | pre-commit が監視する、設定が指す以外のパス |
 | classifier | provider, model, endpoint, max_chars, types | 分類器の提供元と上限（§6.4）。鍵は書かない（docs/classifier.md） |
 | publication | published_by, license, reference, withhold_verbatim, names, notes, replaces, people | 公開物の書き出しの設定（§12）。`publish` のときだけ読む。published_by（公開する者）は必須。withhold_verbatim は逐語を外す文献の key か抜き書きの ID の並び。names と notes は show（既定）か hide。people は `<名前> = { orcid = "…" }` |
@@ -680,6 +694,11 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   (4) ID が重なる引用のブロックの `errors`・`notes` は、それぞれのブロックの指摘だけにした。
   (5) 抽出が化けているかの判定（§2.4）を、本文と設定の `common_words` を NFC にそろえて数えるようにした。分解した形のアクセント付きの字を含む抽出は、格が変わることがある（`derive` で導き直す）。
   作業中のファイルの欄・指紋・記録と、承認と確認の状態は変わらないので、移行の手順は要らない。review の JSON を読む外の表示は、指示の引用の `evidence_fp` が空の文字列になることに合わせる。
+- 0.16.0 で、マニフェストと公開物の `coverage` に、cite-bridge が受け持った範囲を示す鍵（`total`・`content_checked`・`source_only`・`counted`・`has_uncovered`・`declared_total`・`method`）を足した（§8）。
+  `excluded` は、今の原稿に残っているものだけを数えるようにした。前は、文が変わって原稿に無くなった記録も数えた。設定の `[coverage]` に `declared_total` を足した（§9）。
+  公開物の `coverage` は、マニフェストの写しでなく、書き出すときの検査の結果にした。形式名（`/1`）、指紋と ID の作り方は変えていないが、`coverage` は ID に入るので、同じ一式を書き出し直すと公開物の ID が変わる。公開した公開物は、そのままでよい。
+  印のある引用があるのに出典らしきものが 0 件の原稿（番号の引用 `[1]` や `[@key]` など）では、check が NOTE を出し、`check --strict` と `checkpoint` が止まるようになった。
+  `[coverage]` の `pattern` を原稿の引用の書き方に合わせると通る（例 `pattern = '\[\d+\]'`）。引用・抜き書き・承認の記録は直さなくてよい。
 
 ### 0.5.0 の移行の手順
 
@@ -776,7 +795,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   指示の引用は `excerpts` が空で、`source` に書誌の key を持ち、`evidence_fingerprint` は空の文字列である。
 - `records` の三つの並びは、数えた記録だけを持つ（承認済に数えた承認、有効な要約の確認、有効な原本での確認。§2.1、§3.2）。出した抜き書きと引用についての記録だけを並べる。
   各記録は、確かめたときの指紋を持つ。`kind` は承認者の一覧の種類（human / model）で、一覧に無い者と一覧が無いときは `unlisted`。`family` は model の系統を、マニフェストの `decided_by` と同じく正規化した形（NFKC にそろえ、前後の空白を除き、大文字と小文字を区別しない形）で、無ければ null。
-  `decided_by`・`coverage`・`classifier` は、マニフェストの同じ名前の欄の写しである（§8）。`decided_by` の要約の確認と原本での確認の数は、出さなかった抜き書きの分だけ、並んだ記録より多くなりうる。
+  `decided_by` と `classifier` は、マニフェストの同じ名前の欄の写しである（§8）。`coverage` は、書き出すときに数え直した、マニフェストと同じ形の数である。`decided_by` の要約の確認と原本での確認の数は、出さなかった抜き書きの分だけ、並んだ記録より多くなりうる。
 - `publication.reference` は、発表した論文の指し方（DOI か URL）である。論文に ID を書いた後で決まるので、ID に入らない側に置く。
   `publication.files` は、元のファイルの指紋である。名前は `source/` の下のパスの形で書く。ファイルは添えないので、`included` は false である。`publication.json` 自身は入れない。
   抜き書きのファイルは、`content.sources` にある文献のものだけを載せる（ファイル名は文献の key なので、ほかの文献を引いていることが分からないようにする。0.12.0 までの cite-bridge はすべて載せた）。
@@ -828,6 +847,10 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 `derived.match` は書く側の道具が出した照合の結果（§2.2）で、完全な一致より緩い段階を含む。緩い照合のやり直しは、実装ごとの手がかりとする。
 
 公開物が保証しないこと: 主張を原典が支えているか（承認した者の判断である）、承認者が本当にその人か、書く側の `derived` が正しいか。
+
+公開物が示すのは、cite-bridge が受け持った引用についてだけである。`records.coverage` の `unmarked` に数えた引用（`has_uncovered` が true のとき）については、何も確かめていない。
+`source_only` に数えた引用は文献が書誌にあることだけを見たもので、内容は確かめていない。`has_uncovered` が false でも、論文のすべての引用が正しいという意味ではない。
+全体の数（`total`、`excluded`、`declared_total`、数え方の `method`）と、承認者の種類（human / model）は、著者の申告である。読み手は、論文の引用を自分で数えて `total` と比べられる。
 
 ### 12.6 公開物の版の約束
 

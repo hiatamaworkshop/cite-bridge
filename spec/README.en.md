@@ -30,6 +30,7 @@ All are JSON and language-neutral. SPEC.md is authoritative; what is here is a m
 - The ID recomputed from `format`, `spec`, `content` and `records` matches `id` (SPEC §12.2).
 - The fingerprints (verbatim, summary, sentence, evidence) and `verbatim_sha256` recomputed from the values in `content` match the values written (SPEC §4, §12.3).
 - The fingerprint in each record of `records` matches the current fingerprint in `content`. The breakdown of approvals (`counted` under `approvals` in `decided_by`) matches the listed approvals (SPEC §12.5).
+- `total` in `records.coverage` matches the sum of `content_checked`, `source_only`, `excluded` and `unmarked`. If `counted` is true, `has_uncovered` matches whether `unmarked` is 1 or more (SPEC §8).
 
 A package does not attach the source files (`source/`; SPEC §12). Every `included` in `publication.files` is false, and only the fingerprints remain.
 

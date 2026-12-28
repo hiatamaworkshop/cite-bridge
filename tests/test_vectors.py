@@ -129,6 +129,13 @@ class PublicationExampleTest(unittest.TestCase):
                 counted[key] = counted.get(key, 0) + 1
             self.assertEqual(counted, r["decided_by"]["approvals"]["counted"])
 
+    def test_coverage_adds_up(self):
+        """受け持った範囲の数の足し算（SPEC §8、C86）。"""
+        for d in self.each():
+            c = d["records"]["coverage"]
+            self.assertEqual(c["total"], c["content_checked"] + c["source_only"] + c["excluded"] + c["unmarked"])
+            self.assertEqual((c["counted"], c["has_uncovered"]), (True, c["unmarked"] > 0))
+
     def test_keys_are_in_the_spec_and_the_examples_are_clean(self):
         documented = set(re.findall(r'"(\w+)":', test_spec.section("### 12.1")))
         for d in self.each():

@@ -101,6 +101,27 @@ def coverage_of(text, bib=None, mark_keys=None):
     return marked, unmarked, len({c["off"] for c in items})
 
 
+def coverage_counts(text, bib, blocks):
+    """網羅の数（マニフェストと公開物の coverage。SPEC §8、C86）。text は HTML コメントを伏せたもの。
+
+    数えた全体（total）を、内容を根拠と突き合わせたもの（主張の印）、文献の存在だけのもの（指示の印）、引用でないと除いたもの、
+    印の無いものに分ける。四つを足すと必ず total になる。引用でないの記録は、今の原稿に残っているものだけを数える。
+    """
+    items = coverage_items(text, bib, mark_keys(blocks))
+    claims = {b["id"] for b in blocks if b["fields"].get("種類") == "主張"}
+    marked = [c for c in items if c["marked"]]
+    checked = sum(1 for c in marked if c["mark"] in claims)
+    excluded = sum(1 for c in items if not c["marked"] and c["excluded"])
+    unmarked = len(items) - len(marked) - excluded
+    counted = bool(items) or not manuscript_marks(text)  # 印があるのに 0 件なら、パターンが原稿の引用の書き方に合っていない
+    return {"spans": len(marked) + unmarked, "in_marked_sentences": len(marked), "unmarked": unmarked,
+            "parens": len({c["off"] for c in items}), "excluded": excluded,
+            "total": len(items), "content_checked": checked, "source_only": len(marked) - checked, "counted": counted,
+            "has_uncovered": unmarked > 0 if counted else None, "declared_total": cfg.DECLARED_TOTAL,
+            "method": {"pattern": cfg.COVER_RE.pattern, "repeat_pattern": cfg.REPEAT_RE.pattern,
+                       "default": (cfg.COVER_RE.pattern, cfg.REPEAT_RE.pattern) == cfg.COVER_DEFAULTS}}
+
+
 def load_excluded():
     import json
     return json.loads(cfg.EXCLUDED.read_text(encoding="utf-8")) if cfg.EXCLUDED and cfg.EXCLUDED.exists() else []
@@ -174,7 +195,8 @@ def coverage_items(text, bib=None, mark_keys=None):
 
 def _mark_sentence(cs, marks, bib, mark_keys):
     """一文の出典 cs に印を付ける（§8.1 の 5）。marks は文の中の印の ID を位置の順に並べたもの。
-    3（key で結ぶ）は bib と mark_keys を渡したときだけ行う。4 は括弧の直後の印、残りは使われていない印を前から配る。"""
+    3（key で結ぶ）は bib と mark_keys を渡したときだけ行う。4 は括弧の直後の印、残りは使われていない印を前から配る。
+    どの印に結んだかを mark に残す（主張か指示かで数を分けるため。C86）。"""
     used = set()
     if bib is not None and mark_keys is not None and marks:
         cands = [{r["key"]: r["score"] for r in resolve_keys(c["window"], bib)} if c["kind"] == "cite" else {} for c in cs]
@@ -184,21 +206,20 @@ def _mark_sentence(cs, marks, bib, mark_keys):
         for _, i, j, key in edges:
             if cs[i]["marked"] or (marks[j], key) in pairs:
                 continue
-            cs[i]["marked"] = True
+            cs[i]["marked"], cs[i]["mark"] = True, marks[j]
             pairs.add((marks[j], key))
             used.add(marks[j])
     taken = set()  # 同じ括弧の出典は、前のものから一つだけが括弧の直後の印を使える
     for c in cs:
         if c["marked"] or c["dmark"] is None or c["dmark"] in used or c["off"] in taken:
             continue
-        c["marked"] = True
+        c["marked"], c["mark"] = True, c["dmark"]
         used.add(c["dmark"])
         taken.add(c["off"])
     spare = [cid for cid in marks if cid not in used]
     for c in cs:
         if not c["marked"] and spare:
-            c["marked"] = True
-            spare.pop(0)
+            c["marked"], c["mark"] = True, spare.pop(0)
 
 
 def evidence_hash(refs, excerpts, reading=""):

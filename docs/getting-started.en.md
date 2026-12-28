@@ -58,7 +58,7 @@ python tools/cite-bridge/bridge.py check
 Expected output (exit code 0):
 
 ```text
-INFO  網羅: 原稿の出典らしきもの 1（括弧 1）のうち、印のあるもの 0、印の無いもの 1（印の無いものはこのツールが確かめていない。一覧は coverage、候補づくりは propose）
+INFO  網羅: 原稿の出典らしきもの 1（括弧 1）のうち、印のあるもの 0（主張 0、指示 0）、印の無いもの 1、引用でないと判断したもの 0（印の無いものはこのツールが確かめていない。一覧は coverage、候補づくりは propose）
 INFO  引用: 主張 承認済 0 / 要再確認 0 / 未承認 0、指示 0
 --- 抜き書き 0 件  / 整合の崩れ 0 件
 ```
