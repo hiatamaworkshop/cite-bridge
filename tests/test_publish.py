@@ -117,7 +117,7 @@ class PublishTest(unittest.TestCase):
         self.checkpoint()
         doc, out = self.publish()
         self.assertEqual(list(doc), ["format", "id", "spec", "tool", "vocabulary", "content", "records", "publication"])
-        self.assertEqual((doc["format"], doc["spec"]), ("cite-bridge-publication/1", {"fingerprint": "sha1-8", "identity": "sha256-jcs"}))
+        self.assertEqual((doc["format"], doc["spec"]), ("cite-bridge-publication/2", {"fingerprint": "sha1-8", "identity": "sha256-jcs"}))
         c = doc["content"]
         self.assertEqual(list(c), ["manuscript", "sources", "excerpts", "citations"])
         self.assertEqual(list(c["manuscript"]), ["title", "file"])

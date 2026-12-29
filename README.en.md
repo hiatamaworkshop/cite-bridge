@@ -15,7 +15,8 @@ Instead, it does three things every time.
 2. It records what the person confirmed, tied to fingerprints of the sentence and the evidence (`approve`, `apply`).
 3. If the sentence or the evidence changes later, it flags the citation for recheck (`check`).
 
-cite-bridge guarantees only that the anchor (the verbatim text) exists in the source, and where. Whether the source supports the claim rests on the judgment of whoever approved it.
+cite-bridge guarantees only that the anchor (the verbatim text) is in the extracted text or web copy the writer prepared, and where in it. It does not guarantee that the extracted text is faithful to the source; a reader who has the original can check that again (SPEC.md §12.5).
+Whether the source supports the claim rests on the judgment of whoever approved it.
 cite-bridge records who approved and their kind (a person, or a model of which family), and does not count approvals not independent of the writer. By default only a person's approval counts, so a person's approval guarantees it (whether a model's approval also counts is chosen with the setting `count_model`).
 That is why it is not called a verification tool. The tool does not judge support; instead it gives whoever judges the same material in the same form every time, and keeps whose judgment it was.
 
@@ -109,7 +110,7 @@ The block points to the Japanese originals, which agents can read as they are. Y
 ## Limits
 
 - Only sources with extracted text or a web copy can be matched. A source with neither a PDF nor a web copy cannot be matched.
-- For some excerpts, such as approximate matches, OCR text and very short verbatim passages, cite-bridge cannot confirm that the verbatim text exists. It marks them 「要ヒューマンチェック」 (human check)
+- For some excerpts, such as approximate matches, OCR text and very short verbatim passages, matching against the extracted text is not enough to rely on the verbatim text being as in the source. cite-bridge marks them 「要ヒューマンチェック」 (human check)
   and waits until a person, or an external AI the person delegates to, records a check against the original (the "要ヒューマンチェック" (human check) section of SKILL.md).
 - Sources without a mark (citations with no mark placed) are not checked. The "網羅" (coverage) line of `check` and `coverage` give their count and list.
 - cite-bridge cannot tell whether an approval was given carelessly (it does not record whether page images were opened, for example). It prevents mistakes, not misuse.

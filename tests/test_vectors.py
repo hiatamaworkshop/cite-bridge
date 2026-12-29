@@ -62,6 +62,23 @@ class VectorsTest(unittest.TestCase):
 EXAMPLES = ("publication.example.json", "publication.boundaries.example.json", "publication.hidden.example.json")
 VERBATIM = "Participants completed the task in 12 seconds on average."  # tests/test_bridge.py の EXCERPTS の e1
 
+# cite-bridge-publication/2 の鍵（SPEC §12.1、§8）。消すか名前を変えるなら番号を上げる（§12.6）
+KEYS_OF_2 = {
+    "content": "manuscript sources excerpts citations", "manuscript": "title file", "file": "path sha256",
+    "sources": "key entry doi url accessed retrieved grade file verbatim_published",
+    "excerpts": "id verbatim verbatim_fingerprint verbatim_sha256 searched_terms strength summary not_said secondary_source translation "
+                "alternate_location evidence_kind written_by summary_fingerprint derived",
+    "derived": "match location section_kind human_check hits",
+    "citations": "id kind sentence sentence_fingerprint excerpts source reason interpretation human_reading human_reading_by diff not_quotes "
+                 "written_by evidence_fingerprint section",
+    "records": "approvals summary_checks source_checks decided_by coverage classifier",
+    "approvals": "citation by kind family date note sentence_fingerprint evidence_fingerprint",
+    "summary_checks": "excerpt by kind family date summary_fingerprint",
+    "source_checks": "excerpt by kind family date result page note verbatim_fingerprint",
+    "coverage": "spans in_marked_sentences unmarked parens excluded total content_checked source_only counted has_uncovered declared_total method",
+    "method": "pattern repeat_pattern default",
+    "publication": "published_by published_at license reference checkpoint replaces people files"}
+
 
 def excerpt_text(e):
     """指紋の元になる逐語（不在の抜き書きでは探した語）。逐語を外した抜き書きは公開物だけでは分からないので None。"""
@@ -83,7 +100,7 @@ class PublicationExampleTest(unittest.TestCase):
         for doc in self.each():
             core = {k: doc[k] for k in ("format", "spec", "content", "records")}
             self.assertEqual(doc["id"], "sha256-" + hashlib.sha256(jcs(core).encode("utf-8")).hexdigest())
-            self.assertEqual(doc["format"], "cite-bridge-publication/1")
+            self.assertEqual(doc["format"], "cite-bridge-publication/2")
         self.assertEqual(len({d["id"] for d in self.docs.values()}), len(EXAMPLES))
 
     def test_fingerprints_follow_spec_section_4(self):
@@ -151,6 +168,29 @@ class PublicationExampleTest(unittest.TestCase):
             # 例は元のファイルを添えず、作った手元の状態を持たない
             self.assertTrue(all(not rec["included"] for rec in d["publication"]["files"].values()))
             self.assertEqual((d["tool"]["commit"], d["tool"]["dirty"]), (None, False))
+
+    def test_no_key_of_format_2_disappears(self):
+        """鍵を消すか名前を変えるなら、形式名の番号を上げる（SPEC §12.6、C91）。足した鍵は、この一覧に足す。"""
+        for d in self.each():
+            groups = {"content": d["content"], "manuscript": d["content"]["manuscript"], "sources": d["content"]["sources"][0],
+                      "file": d["content"]["manuscript"]["file"], "excerpts": d["content"]["excerpts"][0],
+                      "derived": d["content"]["excerpts"][0]["derived"], "citations": d["content"]["citations"][0], "records": d["records"],
+                      "approvals": d["records"]["approvals"][0], "summary_checks": d["records"]["summary_checks"][0],
+                      "source_checks": d["records"]["source_checks"][0], "coverage": d["records"]["coverage"],
+                      "method": d["records"]["coverage"]["method"], "publication": d["publication"]}
+            self.assertEqual(set(groups), set(KEYS_OF_2))
+            for name, value in groups.items():
+                self.assertEqual(sorted(value), sorted(KEYS_OF_2[name].split()), name)
+
+    def test_unknown_keys_are_part_of_the_id(self):
+        """読む側は、知らない鍵も含めて ID を計算する（SPEC §12.6）。"""
+        from cite_bridge import publish
+        for d in self.each():
+            d["content"]["later_key"] = "x"
+            core = {k: d[k] for k in ("format", "spec", "content", "records")}
+            again = "sha256-" + hashlib.sha256(jcs(core).encode("utf-8")).hexdigest()
+            self.assertNotEqual(again, d["id"])
+            self.assertEqual(again, publish.publication_id(d))
 
     # ---- 最小の例
 

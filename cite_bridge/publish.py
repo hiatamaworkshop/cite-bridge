@@ -39,7 +39,7 @@ from .manuscript import (
 from .source import Source
 from .util import _sha256
 
-FORMAT = "cite-bridge-publication/1"
+FORMAT = "cite-bridge-publication/2"  # 番号を上げる条件は SPEC §12.6
 SPEC = {"fingerprint": "sha1-8", "identity": "sha256-jcs"}  # 指紋（SPEC §4）と ID（§12.2）の定義の名前。定義を変えたら名前を変える
 RESULT_WORDS = {"一致": "match", "違う": "differs"}  # 原本での確認の結果。作業中のファイルの読み方は変えず、対応表にだけ持つ
 PLACE = "<公開物の DOI か URL>"  # 論文に書く文の置き場所。書き出すときには決まっていないので、書く人が埋める

@@ -8,7 +8,7 @@ cite-bridge でない実装（公開物を読む側の道具など）が、[SPEC
 | ファイル | 中身 |
 |---|---|
 | `vectors.json` | SPEC.md の §4（指紋）と §12.2（公開物の ID、`verbatim_sha256`）の、入力と値の例。空白の 29 字の一覧 |
-| `publication.example.json` | 公開物（`cite-bridge-publication/1`）の最小の例。通常の逐語の抜き書き 1 件と、`human` の承認 1 件。小さな一式から `publish` で書き出したもの |
+| `publication.example.json` | 公開物（`cite-bridge-publication/2`）の最小の例。通常の逐語の抜き書き 1 件と、`human` の承認 1 件。小さな一式から `publish` で書き出したもの |
 | `publication.boundaries.example.json` | 境界の例（`names = "show"`）。逐語を外した抜き書き、不在の抜き書き（探した語と当たり）、別の所在、指示の引用、model の承認を数えた内訳 |
 | `publication.hidden.example.json` | 境界の例（`names = "hide"`）。記録の `by` が null で、記入が種類と日付になる。`names` は公開物全体の設定なので、上の例とは別の公開物にした |
 | `review.example.json` | review の JSON（`cite-bridge-review/1`、SPEC §5.2）の例。未承認の主張の引用と、書誌に無い文献を指す指示の引用。固める欄のほかの欄も、実際の出力のまま持つ |

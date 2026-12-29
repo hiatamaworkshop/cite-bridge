@@ -85,7 +85,9 @@ class SpecTablesTest(unittest.TestCase):
         code = set()
         for p in list((ROOT / "cite_bridge").rglob("*.py")) + list((ROOT / "cite_bridge" / "templates").glob("*")) + [tb.BRIDGE]:
             code |= set(re.findall(r"cite-bridge-[a-z-]+/\d+", p.read_text(encoding="utf-8")))
-        self.assertEqual(set(re.findall(r"cite-bridge-[a-z-]+/\d+", SPEC)), code)
+        kept = {"cite-bridge-publication/1"}  # 道具はもう書かないが、読む側のために定義を SPEC に残す形式（§12.6）
+        self.assertEqual(set(re.findall(r"cite-bridge-[a-z-]+/\d+", SPEC)), code | kept)
+        self.assertEqual(code & kept, set())
 
 
 # §4 の「空白」の 29 字。SPEC の文と同じ並び
@@ -192,7 +194,9 @@ class SpecPublicationTest(unittest.TestCase):
         # 例は、エスケープの要る字、ASCII でない字、null、整数、鍵の整列を含む
         for part in ('\\"', "信頼", "null", ":1", '{"content":'):
             self.assertIn(part, v["string"])
-        self.assertEqual(v["object"]["format"], "cite-bridge-publication/1")
+        self.assertEqual(v["object"]["format"], "cite-bridge-publication/2")
+        self.assertEqual(publish.FORMAT, "cite-bridge-publication/2")
+        self.assertIn(f"今の形は `{publish.FORMAT}`", section("### 12.6"))
         self.assertEqual(v["object"]["spec"], publish.SPEC)
 
     def test_verbatim_sha256_example(self):

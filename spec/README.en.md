@@ -8,7 +8,7 @@ All are JSON and language-neutral. SPEC.md is authoritative; what is here is a m
 | File | Contents |
 |---|---|
 | `vectors.json` | Examples of inputs and values from SPEC.md §4 (fingerprints) and §12.2 (package ID, `verbatim_sha256`). The list of the 29 whitespace characters |
-| `publication.example.json` | The minimal example of a published package (`cite-bridge-publication/1`): one ordinary verbatim excerpt and one `human` approval, written by `publish` from a small set of files |
+| `publication.example.json` | The minimal example of a published package (`cite-bridge-publication/2`): one ordinary verbatim excerpt and one `human` approval, written by `publish` from a small set of files |
 | `publication.boundaries.example.json` | Boundary example (`names = "show"`): an excerpt with the verbatim text withheld, absence excerpts (searched terms and hits), an alternate location, a pointer citation, and a breakdown that counts a model's approval |
 | `publication.hidden.example.json` | Boundary example (`names = "hide"`): the `by` of each record is null and each writer entry becomes its kind and date. `names` is a setting of the whole package, so this is a separate package from the one above |
 | `review.example.json` | An example of the review JSON (`cite-bridge-review/1`, SPEC §5.2): an unapproved claim citation and a pointer citation to a source missing from the bibliography. Fields that are not frozen are kept as the tool printed them |

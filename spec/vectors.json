@@ -156,7 +156,7 @@
   {
    "kind": "identity",
    "object": {
-    "format": "cite-bridge-publication/1",
+    "format": "cite-bridge-publication/2",
     "spec": {
      "fingerprint": "sha1-8",
      "identity": "sha256-jcs"
@@ -186,8 +186,8 @@
      }
     }
    },
-   "string": "{\"content\":{\"citations\":[{\"excerpts\":[\"doe2020#e1\"],\"id\":\"c001\",\"sentence\":\"信頼は \\\"ゆっくり\\\" 築かれる（Doe 2020）。\"}],\"excerpts\":[{\"evidence_kind\":\"文\",\"id\":\"doe2020#e1\",\"verbatim\":null}]},\"format\":\"cite-bridge-publication/1\",\"records\":{\"approvals\":[],\"coverage\":{\"spans\":1}},\"spec\":{\"fingerprint\":\"sha1-8\",\"identity\":\"sha256-jcs\"}}",
-   "id": "sha256-b55d390f05c1980967fa5f5b91bccde83ad244552c8167b28eb8df844bdbae66"
+   "string": "{\"content\":{\"citations\":[{\"excerpts\":[\"doe2020#e1\"],\"id\":\"c001\",\"sentence\":\"信頼は \\\"ゆっくり\\\" 築かれる（Doe 2020）。\"}],\"excerpts\":[{\"evidence_kind\":\"文\",\"id\":\"doe2020#e1\",\"verbatim\":null}]},\"format\":\"cite-bridge-publication/2\",\"records\":{\"approvals\":[],\"coverage\":{\"spans\":1}},\"spec\":{\"fingerprint\":\"sha1-8\",\"identity\":\"sha256-jcs\"}}",
+   "id": "sha256-0afb730d22e527dd1fa27b73c28d050d82eabb2e85156216039bb495e0ed24ea"
   },
   {
    "kind": "verbatim_sha256",

@@ -14,7 +14,7 @@ To use this English version as a skill, put it in place of SKILL.md.
 
 ## Guarantees and owners
 
-- The existence and location of the anchor are guaranteed by this script (matching against the extracted text).
+- This script guarantees that the anchor is in the extracted text (or the web copy), and where in it. It does not guarantee that the extracted text is faithful to the source.
 - Whether the source supports the claim rests on the judgment of whoever approved it. Who approved is recorded (a person, or a model of which family). By default only a person's approval counts; an approval by someone listed as model in the approvers list stays in the record but
   is not counted as approved and stays pending. With the setting `count_model = true`, an approval by a model independent of the writer also counts (the "approvers list" paragraph below). Checks against the original and summary checks can be delegated to a model of a different family from the writer (checks by a model of the same family are not counted).
 - That a check has not gone stale is guaranteed by the sentence fingerprint. If the sentence changes after approval, the citation returns to needing recheck.

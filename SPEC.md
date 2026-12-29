@@ -5,7 +5,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 この文書は、道具が読み書きするファイルの形式の正本である。実装（bridge.py と cite_bridge/）と食い違ったときは、この文書に合わせて実装か文書を直す。
 使い方と運用の作法は SKILL.md にある。
 
-- 形式の版: 0.16.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
+- 形式の版: 0.17.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
 - 文字コードは UTF-8、改行は LF。
 - 欄名と値は日本語を正とし、英語の別名も受ける（§10）。内部では日本語にそろえる。
 
@@ -109,7 +109,7 @@ check と grade は、DOI の無い文献を数えて出す（INFO。書籍や W
   逐語が短い: 照合で逐語が抽出テキストに見つかり、逐語が短いとき。短い逐語は抽出テキストのどこかに偶然当たりやすく、照合が一致しても所在を保証しない。
   和文の字（かな・漢字・全角の字）を一つでも含めば空白を除いた字数が 10 字以下、含まなければ空白で区切った語数が 3 語以下を短いとする。
   文でない根拠: 根拠の種類（§2.1）が 表・グラフ・図 のとき。照合の結果に依らない。逐語が抽出テキストに一致しても付く。
-  機械で逐語の実在を保証できない抜き書きであることを示す。この欄は記録に依らず残り、済んだかは原本での確認の記録（§2.1）で決まる。
+  抽出テキストとの照合だけでは、逐語が原典のとおりかを当てにできない抜き書きであることを示す。この欄は記録に依らず残り、済んだかは原本での確認の記録（§2.1）で決まる。
   頁の区切りのずれ（抽出の診断 2、§2.4.2）は理由にしない。
 - 不在の抜き書き（§2.1）の導く欄は、照合、当たり、要ヒューマンチェックだけである。所在、節の種類、前、含む文、後は書かない。
   - 照合: 当たりなし / 当たりあり（`<語> <数>、…`） / 照合不能（格）。語ごとに、key に結ばれた抽出テキストの本文（頭書きを除く全文）を探す。
@@ -503,7 +503,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.16.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.17.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -699,6 +699,10 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   公開物の `coverage` は、マニフェストの写しでなく、書き出すときの検査の結果にした。形式名（`/1`）、指紋と ID の作り方は変えていないが、`coverage` は ID に入るので、同じ一式を書き出し直すと公開物の ID が変わる。公開した公開物は、そのままでよい。
   印のある引用があるのに出典らしきものが 0 件の原稿（番号の引用 `[1]` や `[@key]` など）では、check が NOTE を出し、`check --strict` と `checkpoint` が止まるようになった。
   `[coverage]` の `pattern` を原稿の引用の書き方に合わせると通る（例 `pattern = '\[\d+\]'`）。引用・抜き書き・承認の記録は直さなくてよい。
+- 0.17.0 で、公開物の形式名を `cite-bridge-publication/2` に上げ、番号を上げる条件を書き直した（§12.6）。`/1` では、「形を変えるときは番号を上げる」と書きながら、番号を上げずに鍵を足し、一部の鍵の意味と値の形も変えていた。
+  `/1` の公開物の、版ごとの読み方は §12.6 に残した。形の鍵と値、指紋と ID の作り方は 0.16.0 と同じだが、形式名は ID に入るので、同じ一式を書き出し直すと公開物の ID が変わる。公開した公開物は、そのままでよい。
+  保証の文（README の「何をする機能か」）を、実際に確かめる範囲に狭めた。「原典に実在すること」を「書き手の用意した抽出テキストか Web の写しにあること」に改めた。確かめる中身は変えていない。
+  作業中のファイルの欄・指紋と、承認と確認の状態は変わらないので、移行の手順は要らない。
 
 ### 0.5.0 の移行の手順
 
@@ -731,7 +735,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 4. 孫引きを書いた抜き書きは、要約の確認がし直しになる（要約の指紋が変わる）。
 5. 網羅は出典ごとに数えるので、数が変わる。出典が一つの括弧の item の ID は変わらない。
 
-## 12. 公開物（`cite-bridge-publication/1`）
+## 12. 公開物（`cite-bridge-publication/2`）
 
 発表した論文と一緒に出す、確かめ直せる一式である。`publish -o <フォルダ>` が、マニフェスト（§8）のある地点から書き出す。
 読む側は cite-bridge でなくてよく、この節と §4 だけを読んで実装できる。実装が仕様に合うかを確かめるファイル（例の機械で読める写しと、公開物の例）は [spec/](spec/README.md) にある。公開物は書き換えない。直すときは新しい公開物を出し、前の ID を `replaces` で指す。
@@ -748,10 +752,10 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 ### 12.1 公開用の JSON の形
 
 ```json
-{"format": "cite-bridge-publication/1",
+{"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.8.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.17.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {
@@ -814,7 +818,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 
 ```json
 [
- {"kind": "identity", "object": {"format": "cite-bridge-publication/1", "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"}, "content": {"citations": [{"id": "c001", "sentence": "信頼は \"ゆっくり\" 築かれる（Doe 2020）。", "excerpts": ["doe2020#e1"]}], "excerpts": [{"id": "doe2020#e1", "verbatim": null, "evidence_kind": "文"}]}, "records": {"approvals": [], "coverage": {"spans": 1}}}, "string": "{\"content\":{\"citations\":[{\"excerpts\":[\"doe2020#e1\"],\"id\":\"c001\",\"sentence\":\"信頼は \\\"ゆっくり\\\" 築かれる（Doe 2020）。\"}],\"excerpts\":[{\"evidence_kind\":\"文\",\"id\":\"doe2020#e1\",\"verbatim\":null}]},\"format\":\"cite-bridge-publication/1\",\"records\":{\"approvals\":[],\"coverage\":{\"spans\":1}},\"spec\":{\"fingerprint\":\"sha1-8\",\"identity\":\"sha256-jcs\"}}", "id": "sha256-b55d390f05c1980967fa5f5b91bccde83ad244552c8167b28eb8df844bdbae66"},
+ {"kind": "identity", "object": {"format": "cite-bridge-publication/2", "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"}, "content": {"citations": [{"id": "c001", "sentence": "信頼は \"ゆっくり\" 築かれる（Doe 2020）。", "excerpts": ["doe2020#e1"]}], "excerpts": [{"id": "doe2020#e1", "verbatim": null, "evidence_kind": "文"}]}, "records": {"approvals": [], "coverage": {"spans": 1}}}, "string": "{\"content\":{\"citations\":[{\"excerpts\":[\"doe2020#e1\"],\"id\":\"c001\",\"sentence\":\"信頼は \\\"ゆっくり\\\" 築かれる（Doe 2020）。\"}],\"excerpts\":[{\"evidence_kind\":\"文\",\"id\":\"doe2020#e1\",\"verbatim\":null}]},\"format\":\"cite-bridge-publication/2\",\"records\":{\"approvals\":[],\"coverage\":{\"spans\":1}},\"spec\":{\"fingerprint\":\"sha1-8\",\"identity\":\"sha256-jcs\"}}", "id": "sha256-0afb730d22e527dd1fa27b73c28d050d82eabb2e85156216039bb495e0ed24ea"},
  {"kind": "verbatim_sha256", "verbatim": "Trust  is built　slowly.", "string": "Trustisbuiltslowly.", "sha256": "e9adb0ce1d9f2af0f7d41c6c4f56ef72d4524e615b56206387ac8bf21b534c52"}
 ]
 ```
@@ -858,9 +862,24 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 
 公開物は止まったままで、読み手は後の版の道具で来る。§11.2 の「古い形は次の副版まで読む」は作業中のファイルの約束で、公開物には当たらない。
 
-- `cite-bridge-publication/1` の定義と、`spec` の名前（`sha1-8`、`sha256-jcs`）が指す定義は、後の版の仕様にも残す。形を変えるときは形式名の番号を上げ、前の番号の定義を残す。
+- 今の形は `cite-bridge-publication/2` で、この節（§12）が定義である。形式名の番号ごとの定義と、`spec` の名前（`sha1-8`、`sha256-jcs`）が指す定義は、後の版の仕様にも残す。
 - 永久に変えない欄は `format`・`id`・`spec` である。読む側は、この三つで、残りをどの定義で読むかが分かる。
+- 鍵を足すだけなら、番号は上げない。足したときは、足した版と、その鍵が無い公開物の読み方を §12.1 に書く。
+  読む側は、知らない鍵があっても止まらないこと。ID（§12.2）は、知らない鍵も含めて、四つの鍵の中身をそのまま直列化して計算する。
+- 鍵を消す、鍵の名前を変える、鍵の意味か値の形を変えるときは、番号を上げ、前の番号の定義を残す。
+- `grade` と `derived` の値の文言は、書く側の道具の導く欄（§11.1 の固めない範囲）の写しである。番号を上げずに変わることがあるので、読む側は文言の一覧を固定しない。
 - cite-bridge が後の版で古い番号の公開物を読むかは約束しない。
+
+`cite-bridge-publication/1` は、cite-bridge 0.8.0〜0.16.0 が書いた形である。0.16.0 の形は、形式名のほかは `/2` の最初の形（0.17.0）と同じである。
+上の決まりを置く前の形なので、同じ `/1` のまま、鍵の意味と値の形が途中で変わっている。書いた版は `tool.version` にある（ID には入らない）。それより前の版の公開物は、次のように読む。
+
+| 変わった版 | それより前の公開物の読み方 |
+|---|---|
+| 0.8.1 | `doi` は書誌の文の字のままで、大文字を含みうる。`url` に DOI の URL が入ることがある |
+| 0.10.0 | `searched_terms` と `derived.hits` が無い。不在の抜き書きは無いので、`verbatim` が null なら、逐語を外したものである。0.10.0 からは、`searched_terms` が空でなければ不在の抜き書きで、`verbatim_fingerprint` は探した語の指紋である |
+| 0.11.0 | `names` が `hide` でも、記入（`written_by`、`human_reading_by`）に名前の後の字が残る。`source/` に元のファイルの写しがあり、`included` が true の項目があることがある。`family` は承認者の一覧に書いた字のままのことがあるので、`decided_by` の系統とは、全角と半角、大文字と小文字をそろえてから比べる |
+| 0.13.0 | `publication.files` に、`content.sources` に無い文献の抜き書きのファイルも載る |
+| 0.16.0 | `coverage` に `total` などの範囲の鍵（§8）が無く、受け持った範囲は公開物だけでは分からない。`excluded` は、原稿から消えた文の記録も数える |
 
 ### 12.7 読み違えやすい欄
 

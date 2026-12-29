@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.16.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.17.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -114,7 +114,7 @@ Form of the 原本での確認 (source_check) value:
   Short verbatim text (「逐語が短い」): matching found the verbatim text in the extracted text, and the text is short. A short text can match some place in the extracted text by chance; even if matching succeeds, the location is not guaranteed.
   If the text contains even one Japanese character (kana, kanji or a full-width character), it is short when it has 10 characters or fewer excluding spaces; otherwise, when it has 3 words or fewer separated by spaces.
   Non-text evidence (「文でない根拠」): the 根拠の種類 (§2.1) is 表, グラフ or 図. It does not depend on the result of matching, and is added even when the verbatim text matches the extracted text.
-  The field shows that the machine cannot guarantee the verbatim text exists. It stays regardless of records; whether the check is done is decided by the 原本での確認 (source_check) record (§2.1).
+  The field shows that matching against the extracted text is not enough to rely on the verbatim text being as in the source. It stays regardless of records; whether the check is done is decided by the 原本での確認 (source_check) record (§2.1).
   A misplaced page break (extraction diagnosis 2, §2.4.2) is not a reason.
 - The derived fields of an absence excerpt (§2.1) are only 照合 (match), 当たり (hits) and 要ヒューマンチェック (human_check). 所在, 節の種類, 前, 含む文 and 後 are not written.
   - 照合 (match): 当たりなし / 当たりあり（`<語> <数>、…`） / 照合不能（格） (no hits / hits (term and count) / cannot be matched (grade)). Each term is searched in the body of the extracted text bound to the key (the whole text without its header).
@@ -522,7 +522,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.16.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.17.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -720,6 +720,10 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   `coverage` in a package is now the result of the check at the time of writing, not a copy from the manifest. The format names (`/1`) and the way fingerprints and the ID are made are unchanged, but `coverage` is part of the ID, so writing the same set again changes the package ID. Packages already published stay as they are.
   For a manuscript with marked citations but no source-like items (numbered citations such as `[1]`, or `[@key]`), check now gives a NOTE, and `check --strict` and `checkpoint` stop.
   Setting `pattern` in `[coverage]` to match how the manuscript writes its citations lets it pass (for example `pattern = '\[\d+\]'`). Citations, excerpts and approval records need no change.
+- 0.17.0 raised the format name of the published package to `cite-bridge-publication/2` and rewrote when the number is raised (§12.6). Under `/1`, keys were added, and the meaning of some keys and the form of some values also changed, although §12.6 said that changing the form raises the number.
+  How to read `/1` packages, version by version, is kept in §12.6. The keys and values of the form, and the way fingerprints and the ID are made, are the same as in 0.16.0, but the format name is part of the ID, so writing the same set again changes the package ID. Packages already published stay as they are.
+  The guarantee statement (the README's "What it does") was narrowed to what is actually checked: from "exists in the source" to "is in the extracted text or web copy the writer prepared". What is checked has not changed.
+  Fields and fingerprints of the working files and the states of approvals and checks are unchanged, so no migration steps are needed.
 
 ### Migration steps for 0.5.0
 
@@ -752,7 +756,7 @@ To check an existing manuscript and extracted text with 0.3.0, do the following 
 4. Excerpts with a secondary source need their summary checked again (the summary fingerprint changes).
 5. Coverage counts per source, so the numbers change. Item IDs of parentheses with one source do not change.
 
-## 12. Published package (`cite-bridge-publication/1`)
+## 12. Published package (`cite-bridge-publication/2`)
 
 A package released together with a published paper so that its citations can be checked again. `publish -o <folder>` writes it from a point that has a manifest (§8).
 The reading side does not have to be cite-bridge; it can be implemented from this section and §4 alone. Files for checking that an implementation conforms (a machine-readable copy of the examples, and an example package) are in [spec/](spec/README.en.md). A published package is never rewritten. To correct one, release a new package and point to the previous ID with `replaces`.
@@ -769,10 +773,10 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 ### 12.1 Form of the publication JSON
 
 ```json
-{"format": "cite-bridge-publication/1",
+{"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.8.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.17.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {
@@ -835,7 +839,7 @@ Examples of inputs and values. `string` is the string before SHA-256.
 
 ```json
 [
- {"kind": "identity", "object": {"format": "cite-bridge-publication/1", "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"}, "content": {"citations": [{"id": "c001", "sentence": "信頼は \"ゆっくり\" 築かれる（Doe 2020）。", "excerpts": ["doe2020#e1"]}], "excerpts": [{"id": "doe2020#e1", "verbatim": null, "evidence_kind": "文"}]}, "records": {"approvals": [], "coverage": {"spans": 1}}}, "string": "{\"content\":{\"citations\":[{\"excerpts\":[\"doe2020#e1\"],\"id\":\"c001\",\"sentence\":\"信頼は \\\"ゆっくり\\\" 築かれる（Doe 2020）。\"}],\"excerpts\":[{\"evidence_kind\":\"文\",\"id\":\"doe2020#e1\",\"verbatim\":null}]},\"format\":\"cite-bridge-publication/1\",\"records\":{\"approvals\":[],\"coverage\":{\"spans\":1}},\"spec\":{\"fingerprint\":\"sha1-8\",\"identity\":\"sha256-jcs\"}}", "id": "sha256-b55d390f05c1980967fa5f5b91bccde83ad244552c8167b28eb8df844bdbae66"},
+ {"kind": "identity", "object": {"format": "cite-bridge-publication/2", "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"}, "content": {"citations": [{"id": "c001", "sentence": "信頼は \"ゆっくり\" 築かれる（Doe 2020）。", "excerpts": ["doe2020#e1"]}], "excerpts": [{"id": "doe2020#e1", "verbatim": null, "evidence_kind": "文"}]}, "records": {"approvals": [], "coverage": {"spans": 1}}}, "string": "{\"content\":{\"citations\":[{\"excerpts\":[\"doe2020#e1\"],\"id\":\"c001\",\"sentence\":\"信頼は \\\"ゆっくり\\\" 築かれる（Doe 2020）。\"}],\"excerpts\":[{\"evidence_kind\":\"文\",\"id\":\"doe2020#e1\",\"verbatim\":null}]},\"format\":\"cite-bridge-publication/2\",\"records\":{\"approvals\":[],\"coverage\":{\"spans\":1}},\"spec\":{\"fingerprint\":\"sha1-8\",\"identity\":\"sha256-jcs\"}}", "id": "sha256-0afb730d22e527dd1fa27b73c28d050d82eabb2e85156216039bb495e0ed24ea"},
  {"kind": "verbatim_sha256", "verbatim": "Trust  is built　slowly.", "string": "Trustisbuiltslowly.", "sha256": "e9adb0ce1d9f2af0f7d41c6c4f56ef72d4524e615b56206387ac8bf21b534c52"}
 ]
 ```
@@ -879,9 +883,24 @@ The counts of the whole (`total`, `excluded`, `declared_total`, and the way of c
 
 A published package stays as it is, and readers come with later versions of tools. "Old forms are read until the next minor version" in §11.2 is a promise for working files and does not apply to published packages.
 
-- The definition of `cite-bridge-publication/1` and the definitions named in `spec` (`sha1-8`, `sha256-jcs`) stay in later versions of this specification. To change the form, raise the number in the format name and keep the definition of the previous number.
+- The current form is `cite-bridge-publication/2`, and this section (§12) defines it. The definition for each number of the format name, and the definitions named in `spec` (`sha1-8`, `sha256-jcs`), stay in later versions of this specification.
 - The fields that never change are `format`, `id` and `spec`. With these three, the reading side knows by which definitions to read the rest.
+- Adding keys alone does not raise the number. When a key is added, §12.1 says in which version it was added and how to read a package without it.
+  The reading side must not stop at a key it does not know. The ID (§12.2) is computed by serializing the contents of the four keys as they are, including unknown keys.
+- Removing a key, renaming it, or changing its meaning or the form of its value raises the number, and the definition of the previous number is kept.
+- The wording of the values of `grade` and `derived` is a copy of the writing tool's derived fields (not frozen, §11.1). It may change without raising the number, so the reading side does not rely on a fixed list of wordings.
 - Whether a later version of cite-bridge reads packages of an older number is not promised.
+
+`cite-bridge-publication/1` is the form written by cite-bridge 0.8.0 to 0.16.0. Apart from the format name, the form of 0.16.0 is the same as the first form of `/2` (0.17.0).
+It dates from before the rules above, so the meaning of some keys and the form of some values changed along the way under the same `/1`. The version that wrote a package is in `tool.version` (not part of the ID). Read packages from earlier versions as follows.
+
+| Changed in | How to read packages from before it |
+|---|---|
+| 0.8.1 | `doi` is as written in the bibliography and may contain uppercase letters. `url` may hold a DOI URL |
+| 0.10.0 | There is no `searched_terms` or `derived.hits`. There are no absence excerpts, so a null `verbatim` means withheld text. From 0.10.0, an excerpt whose `searched_terms` is not empty is an absence excerpt, and its `verbatim_fingerprint` is the fingerprint of the searched terms |
+| 0.11.0 | Even when `names` is `hide`, characters after the name remain in the writer entries (`written_by`, `human_reading_by`). `source/` may hold copies of the source files, with `included` true for those items. `family` may be as written in the approvers list, so normalize full-width and half-width characters and letter case before comparing it with the family in `decided_by` |
+| 0.13.0 | `publication.files` also lists excerpt files of sources not in `content.sources` |
+| 0.16.0 | `coverage` lacks the scope keys such as `total` (§8), so the scope covered cannot be told from the package alone. `excluded` also counts records of sentences no longer in the manuscript |
 
 ### 12.7 Fields that are easy to misread
 
