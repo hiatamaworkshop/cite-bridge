@@ -1,14 +1,14 @@
 {
  "format": "cite-bridge-publication/2",
- "id": "sha256-e8ab2e91a93097c1ad09faecd64f5c1430195545f832be661a48914254490400",
+ "id": "sha256-1112ab7c580da9f06c4d17e7b84529e8b6bd12ffb5a8d1473a3375b77acca5da",
  "spec": {
   "fingerprint": "sha1-8",
   "identity": "sha256-jcs"
  },
  "tool": {
   "name": "cite-bridge",
-  "version": "0.17.0",
-  "sha256": "77efb04a9ef9a34e0e06fa020156b11dade62d3ade2872e9713cb64febb2ea9f",
+  "version": "0.18.0",
+  "sha256": "003cf1ebb4e39f69321e7ccd04f1801e044e91416ff90fc7f85b69067d172814",
   "commit": null,
   "dirty": false
  },
@@ -94,7 +94,8 @@
      "location": "p.2（PDF 2頁目） / §3 Results",
      "section_kind": "結果",
      "human_check": "",
-     "hits": ""
+     "hits": "",
+     "part_of_sentence": false
     }
    },
    {
@@ -117,7 +118,8 @@
      "location": "",
      "section_kind": "",
      "human_check": "",
-     "hits": ""
+     "hits": "",
+     "part_of_sentence": null
     }
    },
    {
@@ -140,7 +142,8 @@
      "location": "",
      "section_kind": "",
      "human_check": "探した語に当たりがある",
-     "hits": "noise：p.3（PDF 3頁目） / §4 Discussion"
+     "hits": "noise：p.3（PDF 3頁目） / §4 Discussion",
+     "part_of_sentence": null
     }
    }
   ],
@@ -301,10 +304,10 @@
  },
  "publication": {
   "published_by": "Example Lab",
-  "published_at": "2026-12-28T17:10:33Z",
+  "published_at": "2026-12-29T03:12:15Z",
   "license": "CC-BY-4.0",
   "reference": "https://doi.org/10.9999/example.paper",
-  "checkpoint": "2026-12-28T17:10:32Z",
+  "checkpoint": "2026-12-29T03:12:14Z",
   "replaces": null,
   "people": {},
   "files": {
@@ -320,8 +323,8 @@
     "sha256": "ab86f4343487a6365cee5d106d9f85e1f68ef974a63017f3bb8213759e177a6c",
     "included": false
    },
-   "source/bridge/checkpoints/20261228T171032Z.json": {
-    "sha256": "6bc74d8c06a340a7e09333ab670001bc04343342ce841142de70b49c66a034bd",
+   "source/bridge/checkpoints/20261229T031214Z.json": {
+    "sha256": "a0395e9f865b75d9f407930e7a2b76c7b620d3779f91d22a7854543fba8e3a53",
     "included": false
    }
   }

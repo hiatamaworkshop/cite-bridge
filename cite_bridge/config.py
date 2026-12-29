@@ -7,7 +7,7 @@ import unicodedata
 
 
 TOOL_NAME = "cite-bridge"
-TOOL_VERSION = "0.17.0"  # 形式（欄・判断ファイル・マニフェスト）を変えたら副版を上げる（SPEC §11.2）。数え方の直しでも上げる。マニフェストに記録する
+TOOL_VERSION = "0.18.0"  # 形式（欄・判断ファイル・マニフェスト）を変えたら副版を上げる（SPEC §11.2）。数え方の直しでも上げる。マニフェストに記録する
 
 # 設定（bridge.toml）から main で埋める
 CONFIG = Path("bridge/bridge.toml")

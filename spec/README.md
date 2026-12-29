@@ -44,6 +44,7 @@ cite-bridge でない実装（公開物を読む側の道具など）が、[SPEC
 - 不在の抜き書き（`doe2020#e4`、`doe2020#e5`）は、`verbatim` と `verbatim_sha256` が null で、`searched_terms` に探した語を持つ。`verbatim_fingerprint` と `summary_fingerprint` は、探した語から計算し直せる（SPEC §4）。
   `e5` は探した語に当たりがあり、`derived.hits` を持つ。当たりのない `e4` は空の文字列である。
 - 指示の引用（`c002`）は、`excerpts` が空、`evidence_fingerprint` が空の文字列で、`source` に書誌の key を持つ。承認の記録は並ばない。
+- `derived.part_of_sentence` は、文の全体を写した `e1` で false、不在の抜き書き `e4`・`e5` で null である（SPEC §12.1）。
 - `approval.count_model` が true の例では、承認（`reviewer`）が `model` で `family` が `other` であり、`decided_by` の `approvals` の `counted` が `model:other` を数える（書き手 `test` の系統 `acme` とは別）。
 - `names = "hide"` の例では、記録の `by` がすべて null、`family` と `kind` は残り、記入（`written_by`）は種類と日付だけ（`model:acme 2026-01-02`）になる。`people` は空である。
 

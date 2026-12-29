@@ -186,7 +186,7 @@ python tools/cite-bridge/bridge.py publish -o <フォルダ> [--checkpoint <マ�
   - For a paper in English, copy the values from the printed statement into this form. Leave out the part in square brackets when no source was excluded.
 
 ```
-For some of the citations in this paper, the records of checking them against the original sources are published as a cite-bridge <version> package (available at <DOI or URL of the package>, ID <ID>). Of the <total> source references in the text, the content of <content_checked> was checked against the original, <source_only> were only confirmed to be in the bibliography, [<excluded> were excluded as not being citations,] and nothing was checked for the remaining <unmarked>. The form of the records and how to check them again are in §12 and §4 of the cite-bridge specification (<URL of the specification>).
+For some of the citations in this paper, the records of checking them against the original sources are published as a cite-bridge <version> package (available at <DOI or URL of the package>, ID <ID>). Of the <total> source references in the text, the content of <content_checked> was checked against evidence prepared by the authors (verbatim text copied from the original, or the result of searching the original for terms), <source_only> were only confirmed to be in the bibliography, [<excluded> were excluded as not being citations,] and nothing was checked for the remaining <unmarked>. The form of the records and how to check them again are in §12 and §4 of the cite-bridge specification (<URL of the specification>).
 ```
 
 - Readers can recompute the ID of the package they received and check that it is the same as the one in the paper.

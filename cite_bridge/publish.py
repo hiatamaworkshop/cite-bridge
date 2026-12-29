@@ -36,7 +36,7 @@ from .manuscript import (
     verbatim_fingerprint,
     writer_of,
 )
-from .source import Source
+from .source import Source, normalize
 from .util import _sha256
 
 FORMAT = "cite-bridge-publication/2"  # 番号を上げる条件は SPEC §12.6
@@ -167,6 +167,18 @@ def _source_entry(key, bib, grade, txt, withheld):
             "grade": grade, "file": file, "verbatim_published": not withheld}
 
 
+def part_of_sentence(derived, verbatim):
+    """逐語が原典の文の一部か（SPEC §12.1、C88）。分からなければ None。
+
+    所在が無いとき（照合できない、不在の抜き書き）と、近似一致のとき（字が違い、当たった範囲が確かでない）は分からない。
+    含む文との違いが箇条書きの記号や空白だけなら、文の全体とみなす。
+    """
+    if "所在" not in derived or derived.get("照合", "").startswith("近似一致"):
+        return None
+    whole = derived.get("含む文")
+    return bool(whole) and normalize(whole, "alnum")[0] != normalize(verbatim, "alnum")[0]
+
+
 def build(manifest, conf, published_at, coverage):
     """公開用の JSON（辞書）を作る。書き込まない。coverage は今の検査の網羅の数（前の版のマニフェストには無い欄がある。C86）。"""
     hide = conf["names"] == "hide"
@@ -228,7 +240,8 @@ def build(manifest, conf, published_at, coverage):
             "alternate_location": f.get("別の所在", ""), "evidence_kind": cfg.evidence_kind(f),
             "written_by": _masked(f.get("記入", ""), hide), "summary_fingerprint": summary_fingerprint(f),
             "derived": {"match": d.get("照合", ""), "location": d.get("所在", ""), "section_kind": d.get("節の種類", ""),
-                        "human_check": d.get("要ヒューマンチェック", ""), "hits": d.get("当たり", "")}})
+                        "human_check": d.get("要ヒューマンチェック", ""), "hits": d.get("当たり", ""),
+                        "part_of_sentence": part_of_sentence(d, verbatim)}})
         writer = writer_of(f.get("記入"))
         if f.get("要約の確認"):
             name = f["要約の確認"].split()[0]
@@ -288,7 +301,7 @@ def statement(doc):
     excluded = f"、引用でないと除いたのは {cov['excluded']} 件" if cov["excluded"] else ""  # 書かないと、足しても全体にならない
     return (f"この論文の引用の一部について、原典と突き合わせた記録を、cite-bridge {version} の公開物として公開している"
             f"（置き場所 {PLACE}、ID {doc['id']}）。"
-            f"本文の出典 {cov['total']} 件のうち、内容を原典の記述と突き合わせたのは {cov['content_checked']} 件、"
+            f"本文の出典 {cov['total']} 件のうち、内容を、著者が用意した根拠（原典から写した逐語か、原典で語を探した結果）と突き合わせたのは {cov['content_checked']} 件、"
             f"文献が書誌にあることだけを見たのは {cov['source_only']} 件{excluded}で、"
             f"残る {cov['unmarked']} 件については何も確かめていない。"
             f"記録の形と確かめ直し方は、cite-bridge の仕様（{SPEC_URL.format(version=version)}）の §12 と §4 にある。")

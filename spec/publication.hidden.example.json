@@ -1,14 +1,14 @@
 {
  "format": "cite-bridge-publication/2",
- "id": "sha256-cae46497715df832a867b7937c45f6c51f429da135016e22caa1a57d205573eb",
+ "id": "sha256-93aeccdbe2c4930898cc69666a0b522661b859ddfdf7b22ec9a3b7a8d786686d",
  "spec": {
   "fingerprint": "sha1-8",
   "identity": "sha256-jcs"
  },
  "tool": {
   "name": "cite-bridge",
-  "version": "0.17.0",
-  "sha256": "77efb04a9ef9a34e0e06fa020156b11dade62d3ade2872e9713cb64febb2ea9f",
+  "version": "0.18.0",
+  "sha256": "003cf1ebb4e39f69321e7ccd04f1801e044e91416ff90fc7f85b69067d172814",
   "commit": null,
   "dirty": false
  },
@@ -83,7 +83,8 @@
      "location": "p.2（PDF 2頁目） / §3 Results",
      "section_kind": "結果",
      "human_check": "",
-     "hits": ""
+     "hits": "",
+     "part_of_sentence": false
     }
    }
   ],
@@ -187,10 +188,10 @@
  },
  "publication": {
   "published_by": "Example Lab",
-  "published_at": "2026-12-28T17:10:35Z",
+  "published_at": "2026-12-29T03:12:17Z",
   "license": "CC-BY-4.0",
   "reference": "https://doi.org/10.9999/example.paper",
-  "checkpoint": "2026-12-28T17:10:34Z",
+  "checkpoint": "2026-12-29T03:12:16Z",
   "replaces": null,
   "people": {},
   "files": {
@@ -206,8 +207,8 @@
     "sha256": "9f9441d8bcfd69a9a683973f2f52be07249051ea4012cc660ed0881b5ed8c74f",
     "included": false
    },
-   "source/bridge/checkpoints/20261228T171034Z.json": {
-    "sha256": "3f523bc910e704ab5e2b764a00ad6a4c8dc1c181c7e46dc42bfc1a1a2a479d21",
+   "source/bridge/checkpoints/20261229T031216Z.json": {
+    "sha256": "1c2fb61d448c31ece340ea52085a47d48a917436b78452d17ea91e441b522635",
     "included": false
    }
   }

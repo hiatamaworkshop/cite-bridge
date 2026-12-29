@@ -307,7 +307,8 @@ class AbsencePublishTest(unittest.TestCase):
         self.assertEqual((e4["id"], e4["searched_terms"], e4["verbatim"], e4["verbatim_sha256"]), ("doe2020#e4", NO_HIT, None, None))
         self.assertEqual(e4["verbatim_fingerprint"], tp.sha1_8(tp.ws(NO_HIT)))
         self.assertEqual(e4["summary_fingerprint"], tp.sha1_8("\n".join(tp.ws(x) for x in (NO_HIT, "", SUMMARY, ""))))
-        self.assertEqual(e4["derived"], {"match": "当たりなし", "location": "", "section_kind": "", "human_check": "", "hits": ""})
+        self.assertEqual(e4["derived"], {"match": "当たりなし", "location": "", "section_kind": "", "human_check": "", "hits": "",
+                                         "part_of_sentence": None})
         cit = doc["content"]["citations"][0]
         self.assertEqual(cit["evidence_fingerprint"],
                          tp.sha1_8(f"doe2020#e1\t{tp.ws(e1['verbatim'])}\ndoe2020#e4\t{tp.ws(NO_HIT)}"))

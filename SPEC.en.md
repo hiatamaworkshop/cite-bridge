@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.17.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.18.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -522,7 +522,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.17.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.18.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -724,6 +724,10 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   How to read `/1` packages, version by version, is kept in §12.6. The keys and values of the form, and the way fingerprints and the ID are made, are the same as in 0.16.0, but the format name is part of the ID, so writing the same set again changes the package ID. Packages already published stay as they are.
   The guarantee statement (the README's "What it does") was narrowed to what is actually checked: from "exists in the source" to "is in the extracted text or web copy the writer prepared". What is checked has not changed.
   Fields and fingerprints of the working files and the states of approvals and checks are unchanged, so no migration steps are needed.
+- 0.18.0 added `part_of_sentence` under `derived` of the excerpts in a published package; it tells whether the verbatim text is part of a sentence in the source (§12.1). Only a key was added, so the format name stays `/2` (§12.6).
+  `content` differs, so writing the same set again changes the package ID. Packages already published stay as they are.
+  In the statement for the paper that `publish` prints, "the content was checked against the original" now reads "the content was checked against evidence prepared by the authors (verbatim text copied from the original, or the result of searching the original for terms)". The way of counting has not changed.
+  Fields and fingerprints of the working files and the states of approvals and checks are unchanged, so no migration steps are needed.
 
 ### Migration steps for 0.5.0
 
@@ -776,7 +780,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 {"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.17.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.18.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {
@@ -787,7 +791,8 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
                 "searched_terms": "",
                 "strength": "観察", "summary": "…", "not_said": "…", "secondary_source": "", "translation": "",
                 "alternate_location": "", "evidence_kind": "文", "written_by": "<記入>", "summary_fingerprint": "<8 桁>",
-                "derived": {"match": "一致", "location": "…", "section_kind": "結果", "human_check": "", "hits": ""}}],
+                "derived": {"match": "一致", "location": "…", "section_kind": "結果", "human_check": "", "hits": "",
+                            "part_of_sentence": false}}],
   "citations": [{"id": "c001", "kind": "主張", "sentence": "<印を外した文>", "sentence_fingerprint": "<8 桁>",
                  "excerpts": ["doe2020#e1"], "source": "", "reason": "…", "interpretation": "", "human_reading": "",
                  "human_reading_by": "", "diff": "言い換え", "not_quotes": "", "written_by": "<記入>",
@@ -814,6 +819,8 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
   `file` is the fingerprint and page count of the file the author used, taken from the header of the extracted text or web copy (§2.4.1), or null when there is no header.
 - `content.excerpts` lists only the excerpts that claim citations rest on, in the order of the citations. It has every written field (§2.1); an optional field that is absent is an empty string (`evidence_kind` is `文`).
   `derived` holds the derived fields the writing tool produced (match, location, section kind, human check, hits); it is a record that the writing side produced them.
+  `derived.part_of_sentence` is true when the verbatim text is part of a sentence in the source, and false when it is a whole sentence (or two or more whole sentences). It is decided from the derived field 含む文 (the containing sentence, §2.2); differences in whitespace and symbols only are not counted. The text that was cut off is not released.
+  Where sentences end is a guess from the extracted text, and it can be true because a title or heading just before was taken as part of the sentence. It is null for an excerpt whose location is unknown, for an excerpt with an approximate match (the matched range is not certain), and for an absence excerpt. It was added in 0.18.0. A package without this key does not tell whether the text is part of a sentence.
   An absence excerpt (§2.1) has its searched terms in `searched_terms`, and `verbatim` and `verbatim_sha256` are null. Its `verbatim_fingerprint` is made from the searched terms (§4).
   `searched_terms` of a verbatim excerpt is an empty string.
 - `content.citations` lists the citations that have a mark in the manuscript, in manuscript order. `sentence` is the sentence that contains the citation without marks and HTML comments, so a reader can check the sentence fingerprint without the settings.
@@ -832,7 +839,7 @@ Take the JSON that has only the four keys `format`, `spec`, `content` and `recor
 
 - Serialization sorts keys by code point, puts in no spaces or line breaks, escapes only `"`, `\` and characters before U+0020 in strings, and writes everything else as UTF-8.
   Characters before U+0020 are written as `\b`, `\f`, `\n`, `\r`, `\t`, and otherwise as `\u` with four hexadecimal digits (lower case). Keys are ASCII only. Numbers are integers only; there are no fractions.
-- `tool`, `vocabulary` and `publication` are not covered by the ID. The same content and records written on another day, by another person, with another version of the tool have the same ID.
+- `tool`, `vocabulary` and `publication` are not covered by the ID. The same content and records written on another day, by another person, with another version of the tool have the same ID. Between versions before and after a key was added (§12.6), however, `content` or `records` differs, so the ID differs too.
 - To point from outside, write a citation as `<ID>#<citation ID>` and an excerpt as `<ID>#<key>#<excerpt ID>` (for example `sha256-…#doe2020#e1`). Since the ID is determined by the content, what it points to does not change.
 
 Examples of inputs and values. `string` is the string before SHA-256.
@@ -877,6 +884,7 @@ Nor does a package record whether retractions or corrections of the sources were
 
 A package speaks only for the citations cite-bridge covered. Nothing was checked about the citations counted in `unmarked` of `records.coverage` (when `has_uncovered` is true).
 For the citations counted in `source_only`, only the presence of the source in the bibliography was checked, not the content. Even when `has_uncovered` is false, it does not mean that every citation in the paper is correct.
+cite-bridge looks only at sentences with a citation mark. A sentence with neither a source nor a mark appears in no count and no record. Even when the sentence after a citation stretches what was cited into a stronger claim, `has_uncovered` stays false. Readers should also read the sentences around the citation in the paper.
 The counts of the whole (`total`, `excluded`, `declared_total`, and the way of counting in `method`) and the kinds of approvers (human / model) are the author's statement. A reader can count the citations in the paper and compare with `total`.
 
 ### 12.6 Version promise for published packages
@@ -914,3 +922,15 @@ It dates from before the rules above, so the meaning of some keys and the form o
 | `verbatim_published` | True unless the verbatim text is set to be withheld. It is also true for a source without excerpts (one with pointer citations only), so it does not mean that verbatim text is included |
 | `grade` | The state of the material the author has at hand (§2.4). It is neither the result of checking a citation nor an offer of the material to the reader |
 | `spans` and `parens` in `coverage` | `spans` is the number of source references (without those excluded as not being citations) and `parens` is the number of parentheses. Two sources in one pair of parentheses count as 2 in `spans` and 1 in `parens`. Read the scope covered from `total` and its parts (§8) |
+
+Reading fields together gives hints about where to look first in the original. None of them is a finding of error. Records written in good faith can match them too.
+
+| What to read together | Hint |
+|---|---|
+| The sentence in the paper, and `verbatim`, `strength`, `summary` and `not_said` | If the verbatim text or the writer's entries stop at a possibility but the paper states it as fact, the paper may overstate it, even when `diff` is 「言い換え」 (paraphrase) and the citation is approved |
+| `strength` and `derived.section_kind` | If verbatim text entered as 「観察」 (observation) is in a 「議論」 (discussion) section, it may be the author's conjecture, not a result |
+| `derived.section_kind` and `secondary_source` | If the section is 「関連研究」 (related work) and `secondary_source` is empty, it may be a result of another work that the source's author describes |
+| `derived.part_of_sentence` | If true, the verbatim text is part of a sentence in the source. Quoting briefly is legitimate, and this is not a mark of error. In the original, look first at whether the rest of the sentence holds conditions or limits |
+| `searched_terms`, and the words of the paper's sentence and the language of the source | If the very word the paper says is not mentioned, its translations, or the words in the language of the source are missing, having no hits tells nothing |
+
+`derived.section_kind` is a guess from the headings. Records made from altered extracted text or from a source that does not exist may show no disagreement between fields. That can be found only by looking at the original or by looking up the bibliography elsewhere.

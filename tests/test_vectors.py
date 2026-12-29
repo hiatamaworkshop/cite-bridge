@@ -68,7 +68,7 @@ KEYS_OF_2 = {
     "sources": "key entry doi url accessed retrieved grade file verbatim_published",
     "excerpts": "id verbatim verbatim_fingerprint verbatim_sha256 searched_terms strength summary not_said secondary_source translation "
                 "alternate_location evidence_kind written_by summary_fingerprint derived",
-    "derived": "match location section_kind human_check hits",
+    "derived": "match location section_kind human_check hits part_of_sentence",
     "citations": "id kind sentence sentence_fingerprint excerpts source reason interpretation human_reading human_reading_by diff not_quotes "
                  "written_by evidence_fingerprint section",
     "records": "approvals summary_checks source_checks decided_by coverage classifier",
@@ -220,6 +220,7 @@ class PublicationExampleTest(unittest.TestCase):
             self.assertEqual((e["verbatim"], e["verbatim_sha256"], e["searched_terms"]), (None, None, terms))
             self.assertEqual(e["verbatim_fingerprint"], sha1_8(ws(terms)))  # 探した語から作る（逐語を外したのではない）
         self.assertEqual(e4["derived"]["hits"], "")
+        self.assertEqual([e["derived"]["part_of_sentence"] for e in doc["content"]["excerpts"]], [False, None, None])
         self.assertTrue(e5["derived"]["hits"].startswith("noise："))
         self.assertTrue(e5["derived"]["human_check"])
 

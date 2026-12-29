@@ -113,6 +113,7 @@ The block points to the Japanese originals, which agents can read as they are. Y
 - For some excerpts, such as approximate matches, OCR text and very short verbatim passages, matching against the extracted text is not enough to rely on the verbatim text being as in the source. cite-bridge marks them 「要ヒューマンチェック」 (human check)
   and waits until a person, or an external AI the person delegates to, records a check against the original (the "要ヒューマンチェック" (human check) section of SKILL.md).
 - Sources without a mark (citations with no mark placed) are not checked. The "網羅" (coverage) line of `check` and `coverage` give their count and list.
+- Sentences with neither a source nor a mark are not looked at. Even if the sentence after a citation stretches what was cited into a stronger claim, it appears in no count and no list.
 - cite-bridge cannot tell whether an approval was given carelessly (it does not record whether page images were opened, for example). It prevents mistakes, not misuse.
 - Heading (section) detection is a best guess.
 

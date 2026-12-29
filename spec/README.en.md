@@ -44,6 +44,7 @@ Every item for `publication.example.json` above applies. In addition, these pass
 - An absence excerpt (`doe2020#e4`, `doe2020#e5`) has a null `verbatim` and `verbatim_sha256`, and holds its searched terms in `searched_terms`. `verbatim_fingerprint` and `summary_fingerprint` can be recomputed from the searched terms (SPEC §4).
   `e5` has a hit among its searched terms and carries `derived.hits`. `e4`, which has no hit, has an empty string.
 - A pointer citation (`c002`) has an empty `excerpts`, an empty-string `evidence_fingerprint`, and the bibliography key in `source`. No approval record is listed for it.
+- `derived.part_of_sentence` is false for `e1`, which copies a whole sentence, and null for the absence excerpts `e4` and `e5` (SPEC §12.1).
 - In the example with `approval.count_model` true, the approval (`reviewer`) is a `model` whose `family` is `other`, and `counted` under `approvals` in `decided_by` counts `model:other` (a different family from the writer `test`, whose family is `acme`).
 - In the `names = "hide"` example, every `by` in the records is null, `family` and `kind` remain, a writer entry (`written_by`) becomes only the kind and the date (`model:acme 2026-01-02`). `people` is empty.
 

@@ -46,6 +46,7 @@ class StatementTest(unittest.TestCase):
         self.assertIn(f"cite-bridge {doc['tool']['version']} の公開物", text)
         self.assertIn(f"（置き場所 {PLACE}、ID {doc['id']}）", text)
         self.assertNotIn("引用でないと除いた", text)
+        self.assertIn("内容を、著者が用意した根拠（原典から写した逐語か、原典で語を探した結果）と突き合わせたのは 1 件", text)
         self.assertIn(f"https://github.com/hiatamaworkshop/cite-bridge/blob/v{doc['tool']['version']}/SPEC.md", text)
         self.assertIn("§12 と §4", text)
         for word in ("保証", "%", "％", "割合"):

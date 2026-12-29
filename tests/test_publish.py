@@ -128,7 +128,8 @@ class PublishTest(unittest.TestCase):
         e = c["excerpts"][0]
         self.assertEqual(e["verbatim"], "Participants completed the task in 12 seconds on average.")
         self.assertEqual((e["strength"], e["evidence_kind"], e["translation"]), ("観察", "文", ""))
-        self.assertEqual(set(e["derived"]), {"match", "location", "section_kind", "human_check", "hits"})  # 前後の文は持たない
+        self.assertEqual(set(e["derived"]), {"match", "location", "section_kind", "human_check", "hits", "part_of_sentence"})  # 前後の文は持たない
+        self.assertIs(e["derived"]["part_of_sentence"], False)
         text = self.read("pub/publication.json")
         self.assertNotIn("No errors occurred during the study.", text)  # 抜き書き e1 の「後」の文
         cit = c["citations"][0]
@@ -138,6 +139,30 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(doc["vocabulary"]["strength"]["観察"], "observation")
         self.assertEqual(doc["vocabulary"]["result"], {"一致": "match", "違う": "differs"})
         self.assertIn(doc["id"], out)
+
+    def test_part_of_sentence(self):
+        """逐語が原典の文の一部か（C88）。切り取った残りの字は公開物に出さない。抽出の無い文献では、所在が分からないので null。"""
+        (self.dir / "refs/_txt/yamada2002.txt").unlink()
+        self.write("bridge/excerpts/yamada2002.md",
+                   "# yamada2002\n\n## e1\n逐語: 音声は状態理解の容易性に関してはもともと不利なメデイアということになる．\n"
+                   "強さ: 観察\n要約: 音声は不利だという。\n言っていないこと: 理由は述べていない。\n記入: test\n")
+        self.write("bridge/citations.md", tb.CITATIONS.replace("抜き書き: doe2020#e1", "抜き書き: doe2020#e1, doe2020#e3, yamada2002#e1"))
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        for args in (("approve", "c001"), ("confirm", "doe2020#e1"), ("confirm", "doe2020#e3"), ("confirm", "yamada2002#e1"),
+                     ("confirm", "yamada2002#e1", "--source"), ("checkpoint",)):
+            code, out = self.run_bridge(*args, "--by", "tester")
+            self.assertEqual(code, 0, out)
+        doc, _ = self.publish()
+        self.assertEqual([e["derived"]["part_of_sentence"] for e in doc["content"]["excerpts"]], [False, True, None])
+        self.assertNotIn("although we did not test noise", self.read("pub/publication.json"))
+
+    def test_part_of_sentence_does_not_mark_whole_sentences(self):
+        """文の全体を写した抜き書きに、true を付けない（C88）。記号だけの余りは false、近似一致は範囲が確かでないので null。"""
+        from cite_bridge.publish import part_of_sentence
+        d = {"所在": "p.1", "照合": "一致", "含む文": "• Grids help."}
+        self.assertIs(part_of_sentence(d, "Grids help."), False)
+        self.assertIs(part_of_sentence({**d, "含む文": "Grids help in noise."}, "Grids help"), True)
+        self.assertIsNone(part_of_sentence({**d, "照合": "近似一致（重なり 90%）", "含む文": "Gr1ds help in noise."}, "Grids help in noise."))
 
     def test_every_key_is_in_the_spec(self):
         """書き出した JSON の鍵が、SPEC §12.1 の形にすべてある（マニフェストから写す欄と、対応表・people・files の中は除く）。"""

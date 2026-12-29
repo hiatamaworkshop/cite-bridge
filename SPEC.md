@@ -5,7 +5,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 この文書は、道具が読み書きするファイルの形式の正本である。実装（bridge.py と cite_bridge/）と食い違ったときは、この文書に合わせて実装か文書を直す。
 使い方と運用の作法は SKILL.md にある。
 
-- 形式の版: 0.17.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
+- 形式の版: 0.18.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
 - 文字コードは UTF-8、改行は LF。
 - 欄名と値は日本語を正とし、英語の別名も受ける（§10）。内部では日本語にそろえる。
 
@@ -503,7 +503,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.17.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.18.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -703,6 +703,10 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   `/1` の公開物の、版ごとの読み方は §12.6 に残した。形の鍵と値、指紋と ID の作り方は 0.16.0 と同じだが、形式名は ID に入るので、同じ一式を書き出し直すと公開物の ID が変わる。公開した公開物は、そのままでよい。
   保証の文（README の「何をする機能か」）を、実際に確かめる範囲に狭めた。「原典に実在すること」を「書き手の用意した抽出テキストか Web の写しにあること」に改めた。確かめる中身は変えていない。
   作業中のファイルの欄・指紋と、承認と確認の状態は変わらないので、移行の手順は要らない。
+- 0.18.0 で、公開物の抜き書きの `derived` に、逐語が原典の文の一部かを示す `part_of_sentence` を足した（§12.1）。鍵を足すだけなので、形式名は `/2` のままである（§12.6）。
+  `content` の中身が変わるので、同じ一式を書き出し直すと公開物の ID が変わる。公開した公開物は、そのままでよい。
+  `publish` が出す論文に書く文の「内容を原典の記述と突き合わせた」を、「内容を、著者が用意した根拠（原典から写した逐語か、原典で語を探した結果）と突き合わせた」に改めた。数え方は変えていない。
+  作業中のファイルの欄・指紋と、承認と確認の状態は変わらないので、移行の手順は要らない。
 
 ### 0.5.0 の移行の手順
 
@@ -755,7 +759,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 {"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.17.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.18.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {
@@ -766,7 +770,8 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
                 "searched_terms": "",
                 "strength": "観察", "summary": "…", "not_said": "…", "secondary_source": "", "translation": "",
                 "alternate_location": "", "evidence_kind": "文", "written_by": "<記入>", "summary_fingerprint": "<8 桁>",
-                "derived": {"match": "一致", "location": "…", "section_kind": "結果", "human_check": "", "hits": ""}}],
+                "derived": {"match": "一致", "location": "…", "section_kind": "結果", "human_check": "", "hits": "",
+                            "part_of_sentence": false}}],
   "citations": [{"id": "c001", "kind": "主張", "sentence": "<印を外した文>", "sentence_fingerprint": "<8 桁>",
                  "excerpts": ["doe2020#e1"], "source": "", "reason": "…", "interpretation": "", "human_reading": "",
                  "human_reading_by": "", "diff": "言い換え", "not_quotes": "", "written_by": "<記入>",
@@ -793,6 +798,8 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   `file` は、抽出テキストか Web の写しの頭書き（§2.4.1）から取った、著者が使ったファイルの指紋と頁の数で、頭書きが無ければ null。
 - `content.excerpts` は、主張の引用が根拠にしている抜き書きだけを、引用の順に並べる。書く欄（§2.1）をすべて持ち、任意の欄は無ければ空の文字列（`evidence_kind` は `文`）である。
   `derived` は書く側の道具が出した導く欄（照合、所在、節の種類、要ヒューマンチェック、当たり）で、書く側がそう出したという記録である。
+  `derived.part_of_sentence` は、逐語が原典の文の一部なら true、文の全体（二つ以上の文でもよい）なら false である。導く欄の含む文（§2.2）から決め、空白・記号だけの違いは数えない。切り取った前後の字は出さない。
+  文の切れ目は抽出テキストからの推定で、前にある題や見出しを文の一部とみなして true になることがある。逐語の所在が分からない抜き書き、照合が近似一致の抜き書き（当たった範囲が確かでない）、不在の抜き書きでは null である。0.18.0 で足した。この鍵が無い公開物からは、文の一部かは分からない。
   不在の抜き書き（§2.1）は、`searched_terms` に探した語を持ち、`verbatim` と `verbatim_sha256` が null である。`verbatim_fingerprint` は探した語から作る（§4）。
   逐語の抜き書きの `searched_terms` は空の文字列である。
 - `content.citations` は、原稿に印のある引用を、原稿の順に並べる。`sentence` は、引用を含む文から印と HTML コメントを外したもので、読む側は設定なしで本文の指紋を確かめられる。
@@ -811,7 +818,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 
 - 直列化は、鍵を符号位置の順に整列し、空白と改行を入れず、文字列は `"` と `\` と U+0020 より前の字だけをエスケープして、ほかは UTF-8 のまま書く。
   U+0020 より前の字は、`\b`・`\f`・`\n`・`\r`・`\t` と、それ以外は `\u` に 16 進（小文字）4 桁で書く。鍵は ASCII だけである。数は整数だけで、小数を持たない。
-- `tool`・`vocabulary`・`publication` は ID に入らない。同じ中身と記録を、別の日に、別の者が、別の版の道具で書き出しても、同じ ID になる。
+- `tool`・`vocabulary`・`publication` は ID に入らない。同じ中身と記録を、別の日に、別の者が、別の版の道具で書き出しても、同じ ID になる。ただし、鍵を足した版（§12.6）の前と後では、`content` か `records` の中身が変わるので、ID も変わる。
 - 外から指すときは、引用を `<ID>#<引用の ID>`、抜き書きを `<ID>#<key>#<抜き書きの ID>` と書く（例 `sha256-…#doe2020#e1`）。ID が中身から決まるので、指した先の中身は変わらない。
 
 入力と値の例。`string` は SHA-256 にかける前の文字列である。
@@ -856,6 +863,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 
 公開物が示すのは、cite-bridge が受け持った引用についてだけである。`records.coverage` の `unmarked` に数えた引用（`has_uncovered` が true のとき）については、何も確かめていない。
 `source_only` に数えた引用は文献が書誌にあることだけを見たもので、内容は確かめていない。`has_uncovered` が false でも、論文のすべての引用が正しいという意味ではない。
+cite-bridge が見るのは、引用の印を置いた文だけである。出典も印も無い文は、数にも記録にも出ない。引用の次の文で、引用した内容を広げて言い切っていても、`has_uncovered` は false のままである。読み手は、論文の前後の文も合わせて読む。
 全体の数（`total`、`excluded`、`declared_total`、数え方の `method`）と、承認者の種類（human / model）は、著者の申告である。読み手は、論文の引用を自分で数えて `total` と比べられる。
 
 ### 12.6 公開物の版の約束
@@ -893,3 +901,15 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 | `verbatim_published` | 逐語を外す指定が無ければ true である。抜き書きの無い文献（指示の引用だけの文献）でも true になり、逐語が載っているという意味ではない |
 | `grade` | 著者の手元にある資料の状態である（§2.4）。引用を確かめた結果でも、読み手に資料を渡すという意味でもない |
 | `coverage` の `spans` と `parens` | `spans` は出典の数（引用でないと除いたものは入らない）、`parens` は括弧の数である。一つの括弧に出典が二つあれば、`spans` は 2、`parens` は 1 と数える。受け持った範囲は `total` と、その内訳で読む（§8） |
+
+欄を読み合わせると、原本でどこを先に見るかの手がかりになる。どれも誤りの判定ではない。正直に書いた記録でも当たることがある。
+
+| 読み合わせるもの | 手がかり |
+|---|---|
+| 論文の文と、`verbatim`・`strength`・`summary`・`not_said` | 逐語や書き手の記入が可能性にとどめているのに、論文の文が言い切っていれば、`diff` が「言い換え」で承認があっても、言い過ぎかもしれない |
+| `strength` と `derived.section_kind` | 「観察」と書いた逐語が「議論」の節にあれば、結果でなく、著者の推測かもしれない |
+| `derived.section_kind` と `secondary_source` | 節が「関連研究」で `secondary_source` が空なら、原典の著者が紹介した、他の文献の結果かもしれない |
+| `derived.part_of_sentence` | true なら、逐語は原典の文の一部である。短く引くのは正当で、誤りの印ではない。原本で、切り取った残りに条件や限定が無いかを先に見る |
+| `searched_terms` と、論文の文の語・原典の言語 | 論文が「触れていない」と言う語そのもの、その訳語、原典の言語での語が無ければ、当たりが無いことは手がかりにならない |
+
+`derived.section_kind` は見出しからの推定である。書き換えた抽出テキストや実在しない文献から作った記録は、欄の間に食い違いが出ないことがある。それは、原本や書誌を外で調べなければ分からない。
