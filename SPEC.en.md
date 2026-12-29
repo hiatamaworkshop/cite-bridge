@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.18.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.19.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -156,15 +156,19 @@ pdf: <設定の pdf_dir からの PDF のファイル名>
 sha256: <PDF のバイト列の sha256（16進）>
 pages: <PDF の頁の数>
 ocr_pages: <OCR の文字の層と判定した頁。例 1-7、2,5-6。該当が無ければこの行は無い>
+body_sha256: <本文の sha256（16進）>
 extractor: pymupdf <版>
 extracted: <YYYY-MM-DD>
 -->
 ```
 
-(pdf: the PDF file name relative to pdf_dir in the settings; sha256: the sha256 (hex) of the PDF bytes; pages: the number of pages of the PDF; ocr_pages: the pages judged to be an OCR text layer, e.g. 1-7 or 2,5-6, omitted when there are none; extractor: pymupdf and its version; extracted: the date.)
+(pdf: the PDF file name relative to pdf_dir in the settings; sha256: the sha256 (hex) of the PDF bytes; pages: the number of pages of the PDF; ocr_pages: the pages judged to be an OCR text layer, e.g. 1-7 or 2,5-6, omitted when there are none; body_sha256: the sha256 (hex) of the body; extractor: pymupdf and its version; extracted: the date.)
 
 - Key and value lines are read with `^(\w+): (.*)$` (the same way as the header of web copies).
 - `extract --header-only` adds a header made from the PDF to extracted text that has none (the body is unchanged). That header has `extractor: 不明（頭書きは後から足した）` (unknown; header added later) and, in place of `extracted:`, `annotated: <YYYY-MM-DD>`.
+- `body_sha256` is the fingerprint of the body when the header was written: what remains after the one line break that follows the header, with line breaks normalized to LF, in UTF-8. It is there to find later changes to the body even without the PDF (diagnosis 5).
+  It does not show that the body is as in the PDF. For a header added with `extract --header-only`, it is the fingerprint of the body at that time. The fingerprint can be rewritten too, so this prevents accidents, not misuse.
+- For extracted text in which a person corrected OCR errors and the like, change the start of the header to `<!-- ocr`. The grade becomes 「PDF所持（OCR の抽出）」 (PDF held, OCR extraction) and its excerpts get the human-check mark (§2.2). `file` in a published package (§12.1) becomes null.
 - A page belongs to an OCR text layer when it meets both: (1) invisible characters (render mode 3) make up half or more of its characters; (2) images cover 80% or more of the page area.
 
 ### 2.4.2 Extraction diagnoses
@@ -177,11 +181,20 @@ Only breakages of extracted text with a known fix are diagnosed. Web copies and 
 | 2 | The header's pages differs both from the number of pages (not counting trailing empty pages) and from the number of form feeds in the body + 1 | 頁の区切りが PDF と合わない（extract <key> --force で作り直す） (page breaks do not match the PDF; rebuild with extract <key> --force) | NOTE of check |
 | 3 | The PDF is in the folder and its sha256 differs from the header's sha256 | 抽出の後に PDF が替わった（extract <key> --force で作り直す） (the PDF changed after extraction; rebuild with extract <key> --force) | NOTE of check |
 | 4 | Unreadable characters in the body (replacement characters, private use area, cid) exceed 1 per 1,000 characters excluding spaces | 読めない字 N（置換文字・私用領域・cid） (N unreadable characters) | INFO of check |
+| 5 | The header has body_sha256 and it differs from the fingerprint of the body | 本文が、抽出したときから変わっている（extract <key> --force で作り直す。人が直したものを使うなら、頭書きの <!-- extract を <!-- ocr に替える） (the body has changed since extraction; rebuild with extract <key> --force, or, to use text corrected by a person, change <!-- extract in the header to <!-- ocr) | NOTE of check |
 
 - Diagnoses 1 and 3 are given only when the PDF is in the folder.
+- Diagnosis 5 is given even without the PDF. It is not given for extracted text whose header has no `body_sha256` (made by 0.18.0 or earlier).
+  It is not written in `@抽出の診断`. If it were, check right after an edit would report the ERROR that derived fields are outdated, and everyday commits would stop too.
 - Only when there is a diagnosis, `@抽出の診断: <messages joined with 「；」>` is written among the derived fields of the excerpt (English alias extraction_diagnosis). It also appears in grade and in the propose worksheet.
 - Characters of diagnosis 4 that fall within the verbatim range become the human-check reason 「逐語の範囲に読めない字」 (unreadable characters within the verbatim range, §2.2).
 - An absence excerpt of a source with diagnosis 4 gets the human-check reason 「抽出に読めない字」 (unreadable characters in the extraction) wherever those characters are (§2.2).
+
+### 2.4.3 Comparing with the PDF again
+
+`extract --verify [<key> ...]` compares extracted text with text made again from the PDF. It writes nothing. Differences in whitespace are ignored (page breaks are covered by diagnosis 2).
+For each source that differs, it prints how many lines on each side are found nowhere in the other, the lines found only in the extracted text (the first three, with pages), and the IDs of excerpts whose verbatim text is found in the current extracted text but not in the text made again (after evening out end-of-line hyphens and character forms, as in matching).
+A difference does not always mean an edit. Text extracted outside cite-bridge and a different version of pymupdf also cause differences. For this reason it is not part of check and never becomes a pending item. `<!-- ocr` text and web copies are not compared.
 
 ## 3. Citations
 
@@ -522,7 +535,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.18.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.19.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -728,6 +741,10 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   `content` differs, so writing the same set again changes the package ID. Packages already published stay as they are.
   In the statement for the paper that `publish` prints, "the content was checked against the original" now reads "the content was checked against evidence prepared by the authors (verbatim text copied from the original, or the result of searching the original for terms)". The way of counting has not changed.
   Fields and fingerprints of the working files and the states of approvals and checks are unchanged, so no migration steps are needed.
+- 0.19.0 added `body_sha256`, the fingerprint of the body, to the header of extracted text (§2.4.1), and check now gives a NOTE when the body changed later (extraction diagnosis 5, §2.4.2). `check --strict` and `checkpoint` stop.
+  It added `extract --verify`, which compares extracted text with text made again from the PDF (§2.4.3).
+  Existing extracted text without the fingerprint passes the check as it is and no state changes, so no migration steps are needed. To add the fingerprint, make the text again with `extract <key> --force`. For text extracted outside cite-bridge, characters may change and matches may be lost, so look with `--verify` first.
+  The first sentence of the statement for the paper that `publish` prints now says "checking them against evidence" instead of "checking them against the original sources". The form of the package has not changed.
 
 ### Migration steps for 0.5.0
 
@@ -780,7 +797,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 {"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.18.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.19.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {

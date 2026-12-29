@@ -127,7 +127,7 @@ def run_check():
                 infos.append(f"{key}: 書誌の参照日 {acc} と写しの取得日 {got} が違う。書誌の参照日を写しの取得日にそろえる")
         if hd.get("抽出") and key in bib:
             for n, text in extraction_diagnosis(key, bib, Path(hd["抽出"])):
-                (infos if n == 4 else notes).append(f"{where}: 抽出の診断: {text}")  # 4 は情報、1〜3 は確認待ち
+                (infos if n == 4 else notes).append(f"{where}: 抽出の診断: {text}")  # 4 は情報、ほかは確認待ち
         seen = set()
         for b in blocks:
             bid = f"{key}#{b['id']}"

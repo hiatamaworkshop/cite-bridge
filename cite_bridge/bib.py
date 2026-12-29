@@ -5,7 +5,7 @@ import re
 import sys
 from . import config as cfg
 from .config import COMMON_EN, KEY_LINE_RE
-from .source import Source
+from .source import Source, body_sha256
 from .util import _sha256, find_file, nfc
 
 
@@ -265,8 +265,11 @@ def grade_of(key, bib):
     return "未入手", None
 
 
+BODY_CHANGED = 5  # 抽出の診断の番号。抽出テキストの本文が、頭書きの指紋と合わない（C89）
+
+
 def extraction_diagnosis(key, bib, txt):
-    """抽出テキストの崩れの診断（設計 §4.4 の 1〜4）を [(番号, 文)] で返す。直し方の分かるものだけ。
+    """抽出テキストの崩れの診断（SPEC §2.4.2 の 1〜5）を [(番号, 文)] で返す。直し方の分かるものだけ。
 
     Web の写しと OCR のテキストには診断しない。PDF が無いときは 1 と 3 を出さない（PDF を持たない機械で注意が出続けないように）。
     """
@@ -288,6 +291,8 @@ def extraction_diagnosis(key, bib, txt):
                 res.append((2, f"頁の区切りが PDF と合わない（PDF {n} 頁、テキスト {src.pages()} 頁。extract {key} --force で作り直す）"))
         if have_pdf and src.head.get("sha256") != _sha256(pdf_path):
             res.append((3, f"抽出の後に PDF が替わった（extract {key} --force で作り直す）"))
+    if src.kind == "extract" and "body_sha256" in src.head and src.head["body_sha256"] != body_sha256(src.body()):
+        res.append((BODY_CHANGED, f"本文が、抽出したときから変わっている（extract {key} --force で作り直す。人が直したものを使うなら、頭書きの <!-- extract を <!-- ocr に替える）"))
     body = src.raw[src.body_start:]
     chars, bad = len(re.sub(r"\s", "", body)), len(UNREADABLE_RE.findall(body))
     if chars and bad * 1000 > chars:

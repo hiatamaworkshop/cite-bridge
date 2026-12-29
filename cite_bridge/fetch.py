@@ -7,7 +7,8 @@ import re
 import sys
 from . import config as cfg
 from .bib import garbled, parse_bib
-from .source import Source
+from .blocks import parse_blocks
+from .source import Source, body_sha256, normalize
 from .util import _sha256, find_file
 
 
@@ -22,8 +23,12 @@ def _pdf_body(doc):
 
 def cmd_extract(args):
     """書誌が原本の PDF を指す文献について、抽出テキストを作る（頭書きつき）。既にあれば --force のときだけ作り直す。
-    --header-only は、頭書きの無い抽出テキストに頭書きを足す（本文は変えない）。"""
+    --header-only は、頭書きの無い抽出テキストに頭書きを足す（本文は変えない）。--verify は PDF から作り直したものと比べる（書かない）。"""
     import pymupdf
+    if args.verify:
+        if args.force or args.header_only:
+            sys.exit("--verify は --force・--header-only と一緒に使えない")
+        return _verify(args.keys)
     if args.header_only and args.force:
         sys.exit("--header-only と --force は一緒に使えない")
     bib = parse_bib()
@@ -49,9 +54,90 @@ def cmd_extract(args):
             if bad:
                 print(f"skip {k}: {pdf}（{bad}。OCR か頁の画像で確かめる）")
                 continue
-            head = _header(pdf, src, d, f"pymupdf {pymupdf.__version__}", f"extracted: {datetime.date.today().isoformat()}")
+            head = _header(pdf, src, d, body, f"pymupdf {pymupdf.__version__}", f"extracted: {datetime.date.today().isoformat()}")
             out.write_text(head + body, encoding="utf-8", newline="\n")
             print(f"ok   {k}: {out.as_posix()}（{len(d)} 頁）")
+
+
+LINES_SHOWN = 3  # --verify で、抽出テキストにだけある行を文献ごとに出す数
+
+
+def _verify(keys):
+    """抽出テキストを、PDF から作り直したものと比べて出す（SPEC §2.4.3、C89）。何も書かない。空白の違いは見ない。
+
+    違いは書き換えとは限らない（cite-bridge の外で作った抽出、pymupdf の版の違いでも出る）ので、判定せず、見る所だけを出す。
+    """
+    import pymupdf
+    bib, same, differ = parse_bib(), 0, 0
+    for k in keys or sorted(bib):
+        if k not in bib:
+            print(f"skip {k}: 書誌に無い")
+            continue
+        for pdf in bib[k]["pdfs"]:
+            src, out = find_file(cfg.PDF_DIR, pdf), find_file(cfg.TXT_DIR, Path(pdf).stem + ".txt")
+            if not src.exists() or not out.exists():
+                if keys:  # 指定が無いときは、比べるもののある文献だけを出す
+                    print(f"skip {k}: {out if src.exists() else src} が無い")
+                continue
+            old = Source(out)
+            if old.raw.startswith("<!-- ocr"):
+                print(f"skip {k}: {out.as_posix()} は OCR か人が直したテキスト（比べない）")
+                continue
+            body = _pdf_body(pymupdf.open(src))
+            if _packed(old.body()) == _packed(body):
+                same += 1
+                print(f"ok   {k}: {out.as_posix()}")
+                continue
+            differ += 1
+            only, extra = _lines_missing(old.body(), body), len(_lines_missing(body, old.body()))
+            print(f"違い {k}: {out.as_posix()}（抽出テキストにだけある行 {len(only)}、PDF から作り直したものにだけある行 {extra}。{_made_by(old, src)}）")
+            for n, line in only[:LINES_SHOWN]:
+                print(f"       PDF {n}頁目: {line[:80]}")
+            if len(only) > LINES_SHOWN:
+                print(f"       ほか {len(only) - LINES_SHOWN} 行")
+            lost = _lost_verbatims(k, old.body(), body)
+            if lost:
+                print(f"       作り直したものに無い逐語: {', '.join(lost)}（原本で確かめる）")
+    print(f"--- 比べたもの {same + differ} 件: 同じ {same}、違い {differ}（空白の違いは見ない）")
+    if differ:
+        print("    違いは書き換えとは限らない。cite-bridge の外で作った抽出と、pymupdf の版の違いでも出る。")
+
+
+def _lines_missing(text, other):
+    """text の行のうち、other のどこにも無い行を [(頁, 行)] で返す。改行の位置の違いを数えないように、行の並びでなく字で比べる。"""
+    packed = _packed(other)
+    return [(n, " ".join(line.split())) for n, page in enumerate(text.split("\f"), 1) for line in page.splitlines()
+            if _packed(line) not in packed]
+
+
+def _packed(text):
+    return re.sub(r"\s", "", text)
+
+
+def _made_by(old, pdf):
+    """違いの理由の手がかり。頭書きの extractor と、PDF が替わっていないか。"""
+    import pymupdf
+    made, now = old.head.get("extractor", "不明"), f"pymupdf {pymupdf.__version__}"
+    parts = [f"抽出 {made}、今 {now}"]
+    if old.head.get("sha256") and old.head["sha256"] != _sha256(pdf):
+        parts.append("抽出の後に PDF が替わった")
+    return "。".join(parts)
+
+
+def _lost_verbatims(key, old, new):
+    """今の抽出テキストにはあり、作り直したものに無い逐語の抜き書きの ID。行末のハイフンと字形の違いは、逐語の照合と同じくそろえる。"""
+    path = cfg.EXC_DIR / f"{key}.md"
+    if not path.exists():
+        return []
+    def flat(text):
+        return _packed(normalize(text, "nfkc")[0])
+
+    old, new, res = flat(old), flat(new), []
+    for b in parse_blocks(path)[1]:
+        quote = flat(b["fields"].get("逐語", ""))
+        if quote and quote in old and quote not in new:
+            res.append(f"{key}#{b['id']}")
+    return res
 
 
 def _add_header(key, pdf, src, out):
@@ -71,18 +157,18 @@ def _add_header(key, pdf, src, out):
         print(f"skip {key}: {src} が無い")
         return
     d = pymupdf.open(src)
-    head = _header(pdf, src, d, "不明（頭書きは後から足した）", f"annotated: {datetime.date.today().isoformat()}")
+    head = _header(pdf, src, d, raw, "不明（頭書きは後から足した）", f"annotated: {datetime.date.today().isoformat()}")
     out.write_bytes((head + raw).encode("utf-8"))
     print(f"ok   {key}: {out.as_posix()} に頭書きを足した（本文は変えていない）")
 
 
-def _header(pdf, src, doc, extractor, stamp):
-    """抽出の頭書き（設計 §4.1）。頭書きの後に改行を一つ置く。"""
+def _header(pdf, src, doc, body, extractor, stamp):
+    """抽出の頭書き（SPEC §2.4.1）。頭書きの後に改行を一つ置く。"""
     lines = ["<!-- extract", f"pdf: {pdf}", f"sha256: {_sha256(src)}", f"pages: {len(doc)}"]
     ocr = _ocr_text_layer_pages(doc)
     if ocr:
         lines.append(f"ocr_pages: {_page_ranges(ocr)}")
-    lines += [f"extractor: {extractor}", stamp, "-->"]
+    lines += [f"body_sha256: {body_sha256(body)}", f"extractor: {extractor}", stamp, "-->"]
     return "\n".join(lines) + "\n"
 
 

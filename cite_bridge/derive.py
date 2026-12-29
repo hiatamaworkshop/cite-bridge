@@ -2,7 +2,7 @@
 """抜き書きの導く欄（所在・照合・前後の文）を作る。"""
 import re
 from . import config as cfg
-from .bib import UNREADABLE_RE, extraction_diagnosis, grade_of, parse_bib
+from .bib import BODY_CHANGED, UNREADABLE_RE, extraction_diagnosis, grade_of, parse_bib
 from .blocks import parse_blocks, rewrite_derived
 from .source import Source, context, is_cjk, locate, normalize, section_at
 
@@ -42,8 +42,10 @@ def derive_excerpt_file(path, bib, sources_cache):
     if txt:
         hd["抽出"] = txt.as_posix()
         diag = extraction_diagnosis(key, bib, txt)
-        if diag:
-            hd["抽出の診断"] = "；".join(text for _, text in diag)
+        # 本文が変わったことは導く欄に書かない。書くと、直した直後の check が「導く欄が古い」の ERROR になり、コミットが止まる（C89）
+        shown = [text for n, text in diag if n != BODY_CHANGED]
+        if shown:
+            hd["抽出の診断"] = "；".join(shown)
     bd = {}
     src = None
     if txt:

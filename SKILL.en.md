@@ -186,7 +186,7 @@ python tools/cite-bridge/bridge.py publish -o <フォルダ> [--checkpoint <マ�
   - For a paper in English, copy the values from the printed statement into this form. Leave out the part in square brackets when no source was excluded.
 
 ```
-For some of the citations in this paper, the records of checking them against the original sources are published as a cite-bridge <version> package (available at <DOI or URL of the package>, ID <ID>). Of the <total> source references in the text, the content of <content_checked> was checked against evidence prepared by the authors (verbatim text copied from the original, or the result of searching the original for terms), <source_only> were only confirmed to be in the bibliography, [<excluded> were excluded as not being citations,] and nothing was checked for the remaining <unmarked>. The form of the records and how to check them again are in §12 and §4 of the cite-bridge specification (<URL of the specification>).
+For some of the citations in this paper, the records of checking them against evidence are published as a cite-bridge <version> package (available at <DOI or URL of the package>, ID <ID>). Of the <total> source references in the text, the content of <content_checked> was checked against evidence prepared by the authors (verbatim text copied from the original, or the result of searching the original for terms), <source_only> were only confirmed to be in the bibliography, [<excluded> were excluded as not being citations,] and nothing was checked for the remaining <unmarked>. The form of the records and how to check them again are in §12 and §4 of the cite-bridge specification (<URL of the specification>).
 ```
 
 - Readers can recompute the ID of the package they received and check that it is the same as the one in the paper.
@@ -353,6 +353,7 @@ python tools/cite-bridge/bridge.py review --source-checks [--json] [--images DIR
 python tools/cite-bridge/bridge.py --citations <another citations file> check   # when there are several manuscripts, or to try on a copy
 python tools/cite-bridge/bridge.py extract [<key> ...] [--force]  # make extracted text from the original PDF (pymupdf; with a header)
 python tools/cite-bridge/bridge.py extract [<key> ...] --header-only  # add a header to old extracted text without one (the body is unchanged)
+python tools/cite-bridge/bridge.py extract [<key> ...] --verify  # compare extracted text with text made again from the PDF (writes nothing)
 python tools/cite-bridge/bridge.py snapshot <key> [<URL>]       # copy of a web source (default: the URL in the bibliography line)
 python tools/cite-bridge/bridge.py snapshot <key> --rebuild     # rebuild the body from the saved raw HTML (without fetching again)
 python tools/cite-bridge/bridge.py strip <manuscript> <output>            # make a copy without marks
@@ -382,7 +383,10 @@ python tools/cite-bridge/bridge.py classify --eval <set.json> --variant <variant
   apply writes decisions files. Decisions files are made by a person using the approval HTML, or by an AI a person delegated to that is independent of the writer. The same goes for accepting candidates: the writer AI writes only drafts.
 - In candidate drafts, if the source and the sentence diverge, write them as they diverge (set the difference from the original to extrapolation, and give the reason in the interpretation and in what it does not say). Do not bend the reading toward the sentence.
 - When asking a person to check, show review's output. Even when you assemble material by hand, do not fill in surrounding sentences. For OCR layers, show the page image.
-- Do not edit derived fields by hand. If something is wrong, fix the verbatim text or the extracted text and run derive.
+- Do not edit derived fields by hand. If something is wrong, fix the verbatim text and run derive.
+- Do not edit extracted text by hand. Do not rewrite it to fit the verbatim text because a match fails. If it is broken, make it again with `extract <key> --force`. When the body changes, check gives a NOTE, and `check --strict` and checkpoint stop.
+  To use text in which a person corrected OCR errors and the like, change the start of the header from `<!-- extract` to `<!-- ocr`. The excerpts get the human-check mark and need a check against the original.
+  Text extracted outside cite-bridge may change when it is made again, and matches may be lost. Look at the differences with `extract <key> --verify` first. A difference does not always mean an edit (SPEC.md §2.4.3).
 - The writer AI does not record checks against the original, summary checks or approvals for the excerpts and citations it wrote (the tool also refuses model checkers not independent of the writer).
 - Do not write the source_check field by hand (go through `confirm --source` or `apply`; it needs a fingerprint).
 - It is a person who decides whether to delegate to an external AI and who lists that AI in the approvers list.

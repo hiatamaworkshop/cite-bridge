@@ -342,6 +342,7 @@ python tools/cite-bridge/bridge.py review --source-checks [--json] [--images DIR
 python tools/cite-bridge/bridge.py --citations <別の引用ファイル> check   # 原稿が複数あるとき、写しで試すとき
 python tools/cite-bridge/bridge.py extract [<key> ...] [--force]  # 原本の PDF から抽出テキストを作る（pymupdf。頭書きつき）
 python tools/cite-bridge/bridge.py extract [<key> ...] --header-only  # 頭書きの無い古い抽出テキストに頭書きを足す（本文は変えない）
+python tools/cite-bridge/bridge.py extract [<key> ...] --verify  # 抽出テキストを、PDF から作り直したものと比べる（書かない）
 python tools/cite-bridge/bridge.py snapshot <key> [<URL>]       # Web 資料の写し（既定は書誌の行の URL）
 python tools/cite-bridge/bridge.py snapshot <key> --rebuild     # 保存した生の HTML から本文を作り直す（取り直さない）
 python tools/cite-bridge/bridge.py strip <原稿> <出力>            # 印を外した写しを作る
@@ -371,7 +372,10 @@ python tools/cite-bridge/bridge.py classify --eval <組.json> --variant <案.tom
   apply は判断ファイルを書き込む。判断ファイルを作るのは、承認の HTML を使う人か、人が委ねた書き手と独立な AI である。候補の受け入れも同じで、書き手の AI は下書きまでを書く。
 - 候補の下書きでは、原典と本文がずれていれば、ずれのまま書く（原文との差を外挿にし、解釈と言っていないことに理由を書く）。本文に合わせて読みを寄せない。
 - 人に確認を頼むときは review の出力を見せる。手で材料を組むときも、前後の文を補って見せない。OCR の層では頁の画像を見せる。
-- 導く欄を手で直さない。おかしければ逐語か抽出テキストを直して derive する。
+- 導く欄を手で直さない。おかしければ逐語を直して derive する。
+- 抽出テキストを手で直さない。照合が合わないからといって、逐語に合わせて書き換えない。崩れていれば `extract <key> --force` で作り直す。本文が変わると、check が NOTE を出し、`check --strict` と checkpoint が止まる。
+  人が OCR の誤りなどを直したものを使うなら、頭書きの始まりの `<!-- extract` を `<!-- ocr` に替える。要ヒューマンチェックが付き、原本での確認が要る。
+  cite-bridge の外で作った抽出は、作り直すと字が変わり、照合が外れることがある。先に `extract <key> --verify` で違いを見る。違いは書き換えとは限らない（SPEC.md §2.4.3）。
 - 書き手の AI は、自分の書いた抜き書きと引用について、原本での確認・要約の確認・承認を記録しない（道具も、書き手と独立でない model の確認者について断る）。
 - 原本での確認の欄を手で書かない（`confirm --source` か `apply` を通す。指紋が要る）。
 - 外部の AI に委ねるかを決め、その AI を承認者の一覧に載せるのは人である。

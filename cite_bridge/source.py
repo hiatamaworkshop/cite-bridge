@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """原典のテキストの正規化、照合（逐語の位置づけ）、見出しと節の検出、前後の文。"""
+import hashlib
 import re
 import unicodedata
 from . import config as cfg
@@ -60,6 +61,11 @@ def normalize(raw, level):
     return "".join(out), pos
 
 
+def body_sha256(body):
+    """抽出テキストの本文の指紋（頭書きの body_sha256。SPEC §2.4.1、C89）。改行は LF にそろえる（git や編集の道具が替えることがある）。"""
+    return hashlib.sha256(body.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")).hexdigest()
+
+
 class Source:
     """一つの抽出テキスト。正規化の結果と見出しを持つ。"""
 
@@ -82,6 +88,10 @@ class Source:
         self._masked = re.sub(r"[^\n]", " ", self.raw[:self.body_start]) + self.raw[self.body_start:]
         self._norm = {}
         self.headings = find_headings(self._masked)
+
+    def body(self):
+        """頭書きと、その後の改行一つを除いた本文。"""
+        return self.raw[self.body_start:].removeprefix("\n") if self.body_start else self.raw
 
     def norm(self, level):
         if level not in self._norm:

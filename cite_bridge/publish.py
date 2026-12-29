@@ -299,7 +299,7 @@ def statement(doc):
     """論文か保管庫の説明の欄に書く文。数・ID・版は公開物の値を写す（書き写しの誤りを防ぐ。C85）。置き場所は書く人が埋める。"""
     cov, version = doc["records"]["coverage"], doc["tool"]["version"]
     excluded = f"、引用でないと除いたのは {cov['excluded']} 件" if cov["excluded"] else ""  # 書かないと、足しても全体にならない
-    return (f"この論文の引用の一部について、原典と突き合わせた記録を、cite-bridge {version} の公開物として公開している"
+    return (f"この論文の引用の一部について、根拠と突き合わせた記録を、cite-bridge {version} の公開物として公開している"
             f"（置き場所 {PLACE}、ID {doc['id']}）。"
             f"本文の出典 {cov['total']} 件のうち、内容を、著者が用意した根拠（原典から写した逐語か、原典で語を探した結果）と突き合わせたのは {cov['content_checked']} 件、"
             f"文献が書誌にあることだけを見たのは {cov['source_only']} 件{excluded}で、"

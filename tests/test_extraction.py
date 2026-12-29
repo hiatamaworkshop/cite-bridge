@@ -122,6 +122,8 @@ class ExtractionHeaderTest(unittest.TestCase):
         self.assertIn(f"\nsha256: {hashlib.sha256(self.pdf.read_bytes()).hexdigest()}\n", head)
         self.assertIn("\npages: 3\n", head)
         self.assertIn("\nocr_pages: 2\n", head)
+        body = text.split("-->\n", 1)[1]
+        self.assertIn(f"\nbody_sha256: {hashlib.sha256(body.encode('utf-8')).hexdigest()}\n", head)
         self.assertIn(f"\nextractor: pymupdf {pymupdf.__version__}\n", head)
         self.assertIn(f"\nextracted: {datetime.date.today().isoformat()}\n", head)
         self.assertTrue(text.split("-->\n", 1)[1].startswith(SENTENCE))  # 頭書きの後に本文
@@ -227,6 +229,87 @@ class ExtractionHeaderTest(unittest.TestCase):
         code, out = self.run_bridge("check")
         self.assertEqual(code, 0, out)
         self.assertIn("NOTE  bridge/excerpts/paper2020.md: 抽出の診断: 抽出の後に PDF が替わった", out)
+
+    # ---- 本文の指紋と、PDF との比べ直し（C89）
+
+    EDITED = SENTENCE.replace("twelve seconds", "three seconds")
+
+    def edit_body(self):
+        """抽出した後に、抽出テキストと逐語の数を書き換える（C87 の D5）。"""
+        self.assertEqual(self.run_bridge("extract", "paper2020")[0], 0)
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        self.write_body(self.txt.read_text(encoding="utf-8").replace(SENTENCE, self.EDITED))
+
+    def test_edited_body_is_note_and_stops_strict(self):
+        self.edit_body()
+        self.write("bridge/excerpts/paper2020.md", self.read("bridge/excerpts/paper2020.md").replace(SENTENCE, self.EDITED))
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        text = self.read("bridge/excerpts/paper2020.md")
+        self.assertIn("@照合: 一致", text)  # 照合だけでは気づかない
+        self.assertNotIn("@抽出の診断", text)
+        code, out = self.run_bridge("check")
+        self.assertEqual(code, 0, out)  # ふだんの check とコミットは止めない
+        self.assertIn("NOTE  bridge/excerpts/paper2020.md: 抽出の診断: 本文が、抽出したときから変わっている", out)
+        self.assertEqual(self.run_bridge("check", "--strict")[0], 1)
+        self.assertNotEqual(self.run_bridge("checkpoint")[0], 0)
+
+    def test_edit_outside_the_excerpt_is_not_an_error(self):
+        """逐語にかからない所を書き換えても、導く欄が古いという ERROR にはしない。"""
+        self.assertEqual(self.run_bridge("extract", "paper2020")[0], 0)
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        self.write_body(self.txt.read_text(encoding="utf-8").replace("faster than the lists", "slower than the lists"))
+        code, out = self.run_bridge("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("本文が、抽出したときから変わっている", out)
+
+    def test_line_endings_and_old_headers_are_not_edits(self):
+        self.assertEqual(self.run_bridge("extract", "paper2020")[0], 0)
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        text = self.txt.read_text(encoding="utf-8")
+        self.txt.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))  # git や編集の道具が改行を替えた
+        self.assertNotIn("本文が、抽出したときから", self.run_bridge("check")[1])
+        old = "\n".join(x for x in text.split("\n") if not x.startswith("body_sha256:"))  # 0.18.0 までの頭書き
+        self.write_body(old.replace(SENTENCE, self.EDITED))
+        self.assertNotIn("本文が、抽出したときから", self.run_bridge("check")[1])
+
+    def test_text_corrected_by_a_person_needs_a_source_check(self):
+        self.edit_body()
+        self.write_body(self.txt.read_text(encoding="utf-8").replace("<!-- extract", "<!-- ocr", 1))
+        self.assertEqual(self.run_bridge("derive")[0], 0)
+        code, out = self.run_bridge("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("本文が、抽出したときから", out)
+        self.assertIn("@要ヒューマンチェック: ", self.read("bridge/excerpts/paper2020.md"))
+        self.assertIn("OCR の抽出", self.read("bridge/excerpts/paper2020.md"))
+
+    def test_verify_compares_with_the_pdf_and_writes_nothing(self):
+        self.edit_body()
+        self.write("bridge/excerpts/paper2020.md", self.read("bridge/excerpts/paper2020.md").replace(SENTENCE, self.EDITED))
+        before = {p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}
+        code, out = self.run_bridge("extract", "--verify")
+        self.assertEqual(code, 0, out)
+        self.assertIn("違い paper2020: refs/_txt/paper2020.txt（抽出テキストにだけある行 1、PDF から作り直したものにだけある行 1。", out)
+        self.assertIn("PDF 1頁目: Participants completed the task in three seconds", out)
+        self.assertIn("作り直したものに無い逐語: paper2020#e1", out)
+        self.assertIn("違いは書き換えとは限らない", out)
+        self.assertEqual({p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}, before)
+        self.assertEqual(self.run_bridge("extract", "paper2020", "--force")[0], 0)
+        out = self.run_bridge("extract", "paper2020", "--verify")[1]
+        self.assertIn("ok   paper2020:", out)
+        self.assertIn("比べたもの 1 件: 同じ 1、違い 0", out)
+        for other in ("--force", "--header-only"):
+            code, out = self.run_bridge("extract", "--verify", other)
+            self.assertNotEqual(code, 0)
+            self.assertIn("一緒に使えない", out)
+
+    def test_verify_does_not_report_a_verbatim_that_differs_only_by_a_line_end_hyphen(self):
+        """外で作った抽出は、行末のハイフンをつないでいることがある。写しは正しいので、逐語が無いとは言わない。"""
+        make_pdf(self.pdf, [("text", PAGE1.replace("Participants completed", "Partici-\npants completed")), ("text", PAGE3)])
+        self.write_body(f"{PAGE1}\f{PAGE3}\n")
+        code, out = self.run_bridge("extract", "--verify")
+        self.assertEqual(code, 0, out)
+        self.assertIn("違い paper2020:", out)
+        self.assertNotIn("作り直したものに無い逐語", out)
 
     def test_unreadable_characters_are_info(self):
         self.write_body(f"{PAGE1} ��\f{PAGE2_HIDDEN}\f{PAGE3}\n")
