@@ -382,8 +382,8 @@ def run_check():
                          f"（主張 {coverage['content_checked']}、指示 {coverage['source_only']}）、印の無いもの {coverage['unmarked']}"
                          f"、引用でないと判断したもの {coverage['excluded']}"
                          "（印の無いものはこのツールが確かめていない。一覧は coverage、候補づくりは propose）")
-        elif not coverage["counted"]:  # 全体の数が無いまま公開物に出ると、範囲が分からない（C86）
-            notes.append(f"{target}: 印のある引用があるのに、出典らしきものが 0 件で、引用の全体を数えられていない"
+        if not coverage["counted"]:  # 全体の数が無いまま公開物に出ると、範囲が分からない（C86）
+            notes.append(f"{target}: 印のある引用があるのに、印のある文の出典らしきものが 0 件で、引用の全体を数えられていない"
                          "（設定の coverage.pattern を、原稿の引用の書き方に合わせる）")
         pend = sum(1 for c in load_candidates()["items"].values() if c.get("status") == "pending")
         if pend:

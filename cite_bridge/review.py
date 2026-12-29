@@ -300,7 +300,9 @@ def review_data(cids=None, images=None, include_done=False, all_orphans=False, c
     # どの引用も根拠にしていない抜き書きで、要約をまだ確かめていないもの。引用のカードに出ないので、別の一覧にして確認できるようにする
     only = []
     if not cids:
-        used = {r.strip() for b in blocks for r in b["fields"].get("抜き書き", "").split(",") if r.strip()}
+        # 指示の引用に書いた抜き書きはカードに出ないので、使っていると数えない（C92）。印の無いブロックは check が ERROR で知らせる
+        used = {r.strip() for b in blocks if b["fields"].get("種類") != "指示"
+                for r in b["fields"].get("抜き書き", "").split(",") if r.strip()}
         for c in cands:
             used.update(e["id"] for e in c["evidence"])
         # all_orphans は、要約を確かめたものも含める（classify --eval が、引用の無い抜き書きを evidence に使うため）

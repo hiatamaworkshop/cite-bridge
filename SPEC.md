@@ -5,7 +5,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 この文書は、道具が読み書きするファイルの形式の正本である。実装（bridge.py と cite_bridge/）と食い違ったときは、この文書に合わせて実装か文書を直す。
 使い方と運用の作法は SKILL.md にある。
 
-- 形式の版: 0.19.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
+- 形式の版: 0.20.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
 - 文字コードは UTF-8、改行は LF。
 - 欄名と値は日本語を正とし、英語の別名も受ける（§10）。内部では日本語にそろえる。
 
@@ -160,7 +160,7 @@ extracted: <YYYY-MM-DD>
 - `extract --header-only` は、頭書きの無い抽出テキストに PDF から作った頭書きを足す（本文は変えない）。その頭書きは `extractor: 不明（頭書きは後から足した）` と、`extracted:` の代わりに `annotated: <YYYY-MM-DD>` を持つ。
 - `body_sha256` は、頭書きを書いたときの本文の指紋である。頭書きの後の改行一つを除いた残りを、改行を LF にそろえて UTF-8 で取る。本文が後で変わったことを、PDF が無くても見つけるためにある（診断 5）。
   本文が PDF のとおりであることは示さない。`extract --header-only` で足した頭書きの指紋は、足したときの本文のものである。指紋も書き換えれば合うので、防ぐのは事故で、悪意は防がない。
-- 人が OCR の誤りなどを直した抽出テキストは、頭書きの始まりを `<!-- ocr` に替える。格は「PDF所持（OCR の抽出）」になり、抜き書きに要ヒューマンチェックが付く（§2.2）。公開物の `file`（§12.1）は null になる。
+- 人が OCR の誤りなどを直した抽出テキストは、頭書きの始まりを `<!-- ocr` に替える。格は「PDF所持（OCR の抽出）」になり、抜き書きに要ヒューマンチェックが付く（§2.2）。公開物の `file`（§12.1）は null になる。`extract --force` は `<!-- ocr` のテキストを作り直さない（作り直すならファイルを消してから extract する）。
 - OCR の文字の層の頁は、頁ごとに次の両方を満たすもの。(1) 見えない文字（描画の型 3 の文字）が文字の半分以上を占める。(2) 画像が頁の面積の 8 割以上を覆う。
 
 ### 2.4.2 抽出の診断
@@ -185,7 +185,7 @@ extracted: <YYYY-MM-DD>
 ### 2.4.3 PDF との比べ直し
 
 `extract --verify [<key> ...]` は、抽出テキストを、PDF から作り直したものと比べる。何も書かない。空白の違いは見ない（頁の区切りは診断 2 が見る）。
-違う文献ごとに、相手のどこにも無い行の数と、抽出テキストにだけある行（はじめの三つと頁）と、今の抽出テキストにはあり、作り直したものに無い逐語の抜き書きの ID を出す（行末のハイフンと字形の違いは、逐語の照合と同じくそろえてから見る）。
+違う文献ごとに、相手のどこにも無い行の数と、抽出テキストにだけある行（はじめの三つと頁）と、今の抽出テキストにはあり、作り直したものに無い逐語の抜き書きの ID を出す（行末のハイフン、字形、句読点と記号の違いは、逐語の照合と同じくそろえてから見る）。
 違いは書き換えとは限らない。cite-bridge の外で作った抽出と、pymupdf の版の違いでも出る。そのため check には入れず、確認待ちにもしない。`<!-- ocr` のテキストと Web の写しは比べない。
 
 ## 3. 引用
@@ -516,7 +516,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.19.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.20.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -537,7 +537,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 | `total` | 数えた全体。`content_checked`・`source_only`・`excluded`・`unmarked` を足したもの |
 | `content_checked` | 主張の引用の印に結んだ出典。内容を根拠と突き合わせたもの |
 | `source_only` | 指示の引用の印に結んだ出典。文献が書誌にあることだけを見たもの（§3.1） |
-| `counted` | 全体を数えられたか。印のある引用があるのに `total` が 0 なら false、ほかは true |
+| `counted` | 全体を数えられたか。印のある引用があるのに `content_checked` と `source_only` がどちらも 0 なら false、ほかは true |
 | `has_uncovered` | 受け持っていない引用があるか。`unmarked` が 1 以上なら true、0 なら false。`counted` が false なら null |
 | `declared_total` | 著者が数えた全体の数（設定の `declared_total`。§9）。無ければ null。`total` との違いは検査しない |
 | `method` | 数え方。`pattern` と `repeat_pattern` は使った正規表現の文字列、`default` は二つとも既定のままかの true / false |
@@ -724,6 +724,10 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   PDF から作り直したものと比べる `extract --verify` を足した（§2.4.3）。
   指紋の無い既存の抽出テキストはそのまま検査を通り、状態も変わらないので、移行の手順は要らない。指紋を付けるなら `extract <key> --force` で作り直す。cite-bridge の外で作った抽出では字が変わり、照合が外れることがあるので、先に `--verify` で見る。
   `publish` が出す論文に書く文の一文目の「原典と突き合わせた記録」を「根拠と突き合わせた記録」に改めた。公開物の形は変えていない。
+- 0.20.0 で、`coverage` の `counted` が false になる条件を広げた（§8）。前は `total` が 0 のときだけで、引用でない年の括弧が一つでもあれば true になった。今は印のある文の出典が 0 件なら false で、check が NOTE を出す。
+  当たる原稿は `check --strict` と `checkpoint` が止まるので、`coverage.pattern` を原稿の引用の書き方に合わせる。欄と承認・確認の状態は変わらない。
+  公開物の `part_of_sentence`（§12.1）を、600 字で切った含む文でなく文の全体で決めるように直した。長い文の抜き書きでは値が変わり、書き出し直すと公開物の ID も変わる。公開した公開物は、そのままでよい。
+  ほかに、`extract --verify` が句読点を除いて当たる逐語も見る、`extract --force` が `<!-- ocr` のテキストを上書きしない、review の「引用に使われていない抜き書き」に指示の引用にだけ書いた抜き書きも出す、の三つを直した。
 
 ### 0.5.0 の移行の手順
 
@@ -776,7 +780,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 {"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.19.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.20.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {
@@ -815,7 +819,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   `file` は、抽出テキストか Web の写しの頭書き（§2.4.1）から取った、著者が使ったファイルの指紋と頁の数で、頭書きが無ければ null。
 - `content.excerpts` は、主張の引用が根拠にしている抜き書きだけを、引用の順に並べる。書く欄（§2.1）をすべて持ち、任意の欄は無ければ空の文字列（`evidence_kind` は `文`）である。
   `derived` は書く側の道具が出した導く欄（照合、所在、節の種類、要ヒューマンチェック、当たり）で、書く側がそう出したという記録である。
-  `derived.part_of_sentence` は、逐語が原典の文の一部なら true、文の全体（二つ以上の文でもよい）なら false である。導く欄の含む文（§2.2）から決め、空白・記号だけの違いは数えない。切り取った前後の字は出さない。
+  `derived.part_of_sentence` は、逐語が原典の文の一部なら true、文の全体（二つ以上の文でもよい）なら false である。含む文（§2.2）と同じ区切りの文の全体で決め（導く欄の含む文は 600 字で切るが、ここでは切らない）、空白・記号だけの違いは数えない。切り取った前後の字は出さない。
   文の切れ目は抽出テキストからの推定で、前にある題や見出しを文の一部とみなして true になることがある。逐語の所在が分からない抜き書き、照合が近似一致の抜き書き（当たった範囲が確かでない）、不在の抜き書きでは null である。0.18.0 で足した。この鍵が無い公開物からは、文の一部かは分からない。
   不在の抜き書き（§2.1）は、`searched_terms` に探した語を持ち、`verbatim` と `verbatim_sha256` が null である。`verbatim_fingerprint` は探した語から作る（§4）。
   逐語の抜き書きの `searched_terms` は空の文字列である。

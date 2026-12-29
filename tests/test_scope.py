@@ -111,11 +111,25 @@ class ScopeTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 self.assertIn("網羅: 原稿の出典らしきもの 4（", out)
 
+    def test_year_paren_does_not_hide_an_uncounted_manuscript(self):
+        def edit(s):
+            for old in ("（Doe, 2020）", "（山田, 2002）", "（Acme, 2026）"):
+                s = s.replace(old, "[1]")
+            return s + "改訂版（第2版, 2020）がある。\n"
+        self.prepare(edit=edit)
+        code, out = self.run_bridge("check", "--strict")
+        self.assertEqual(code, 1, out)
+        self.assertIn("引用の全体を数えられていない", out)
+        self.assertIn("網羅: 原稿の出典らしきもの 1（", out)
+
     def test_uncounted_values(self):
         from cite_bridge.manuscript import coverage_counts
         blocks = [{"id": "c001", "fields": {"種類": "主張", "抜き書き": "doe2020#e1"}}]
         cov = coverage_counts("番号の引用 [1]〔c001〕。", {}, blocks)
         self.assertEqual((cov["total"], cov["counted"], cov["has_uncovered"]), (0, False, None))
+        # 引用でない年の括弧があっても、印のある文に出典が無ければ数えられていない（C92）
+        cov = coverage_counts("番号の引用 [1]〔c001〕。改訂版（第2版, 2020）がある。", {}, blocks)
+        self.assertEqual((cov["total"], cov["in_marked_sentences"], cov["counted"], cov["has_uncovered"]), (1, 0, False, None))
         cov = coverage_counts("引用の無い文。", {}, [])
         self.assertEqual((cov["total"], cov["counted"], cov["has_uncovered"]), (0, True, False))
 

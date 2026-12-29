@@ -7,8 +7,8 @@
  },
  "tool": {
   "name": "cite-bridge",
-  "version": "0.19.0",
-  "sha256": "de1ebfad1cf3830d3de33bfc59b9875c1f3f75a2ad5848f125917d91031936f0",
+  "version": "0.20.0",
+  "sha256": "82a64f99972b624d7f8136bf083c5ba9b05b7836003a6800724552d74264296c",
   "commit": null,
   "dirty": false
  },
@@ -188,10 +188,10 @@
  },
  "publication": {
   "published_by": "Example Lab",
-  "published_at": "2026-12-29T04:39:26Z",
+  "published_at": "2026-12-29T07:59:07Z",
   "license": "CC-BY-4.0",
   "reference": "https://doi.org/10.9999/example.paper",
-  "checkpoint": "2026-12-29T04:39:26Z",
+  "checkpoint": "2026-12-29T07:59:06Z",
   "replaces": null,
   "people": {},
   "files": {
@@ -207,8 +207,8 @@
     "sha256": "9f9441d8bcfd69a9a683973f2f52be07249051ea4012cc660ed0881b5ed8c74f",
     "included": false
    },
-   "source/bridge/checkpoints/20261229T043926Z.json": {
-    "sha256": "525d652a90ceb47f669607c2d839e0f5f277e611c2c568c4caeb976825662986",
+   "source/bridge/checkpoints/20261229T075906Z.json": {
+    "sha256": "13ca4f549a4b7146e5fbeb85c9f3f0203912ea3d067459b70385af8d3b7c3a2c",
     "included": false
    }
   }

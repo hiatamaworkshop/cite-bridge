@@ -36,7 +36,7 @@ from .manuscript import (
     verbatim_fingerprint,
     writer_of,
 )
-from .source import Source, normalize
+from .source import Source, locate, normalize, sentence_bounds
 from .util import _sha256
 
 FORMAT = "cite-bridge-publication/2"  # 番号を上げる条件は SPEC §12.6
@@ -167,16 +167,18 @@ def _source_entry(key, bib, grade, txt, withheld):
             "grade": grade, "file": file, "verbatim_published": not withheld}
 
 
-def part_of_sentence(derived, verbatim):
+def part_of_sentence(derived, verbatim, src):
     """逐語が原典の文の一部か（SPEC §12.1、C88）。分からなければ None。
 
     所在が無いとき（照合できない、不在の抜き書き）と、近似一致のとき（字が違い、当たった範囲が確かでない）は分からない。
-    含む文との違いが箇条書きの記号や空白だけなら、文の全体とみなす。
+    含む文のうち逐語の外に残る字が、箇条書きの記号や空白だけなら、文の全体とみなす。
+    導く欄の @含む文 は 600 字で切るので使わず、抽出テキストの文の全体を見る（C92）。
     """
     if "所在" not in derived or derived.get("照合", "").startswith("近似一致"):
         return None
-    whole = derived.get("含む文")
-    return bool(whole) and normalize(whole, "alnum")[0] != normalize(verbatim, "alnum")[0]
+    _, a, b = locate(verbatim, src)
+    _, s0, e1, _ = sentence_bounds(src, a, b)
+    return bool(normalize(src.raw[s0:a] + src.raw[b:e1], "alnum")[0])
 
 
 def build(manifest, conf, published_at, coverage):
@@ -186,7 +188,8 @@ def build(manifest, conf, published_at, coverage):
     withhold = set(conf["withhold_verbatim"])
     bib = parse_bib()
     exc = {}       # key#e1 -> (書く欄, 導く欄, 記録の欄, 文献の導く欄)
-    for path, (hd, bd) in derive_excerpts(bib, {}).items():
+    cache = {}     # 抽出テキストの Path -> Source
+    for path, (hd, bd) in derive_excerpts(bib, cache).items():
         head, blocks = parse_blocks(path)
         for b in blocks:
             exc[f"{head['title']}#{b['id']}"] = (b["fields"], bd.get(b["id"], {}), b.get("records", {}), hd)
@@ -232,6 +235,7 @@ def build(manifest, conf, published_at, coverage):
         out = key not in withhold and eid not in withhold
         absent = cfg.is_absence(f)  # 不在の抜き書き。逐語は無く、指紋は探した語から作る（SPEC §4、§12.1）
         verbatim = cfg.checked_text(f)
+        src = cache.get(grade_of(key, bib)[1])
         excerpts.append({
             "id": eid, "verbatim": verbatim if out and not absent else None, "verbatim_fingerprint": verbatim_fingerprint(verbatim),
             "verbatim_sha256": None if absent else verbatim_sha256(verbatim),
@@ -241,7 +245,7 @@ def build(manifest, conf, published_at, coverage):
             "written_by": _masked(f.get("記入", ""), hide), "summary_fingerprint": summary_fingerprint(f),
             "derived": {"match": d.get("照合", ""), "location": d.get("所在", ""), "section_kind": d.get("節の種類", ""),
                         "human_check": d.get("要ヒューマンチェック", ""), "hits": d.get("当たり", ""),
-                        "part_of_sentence": part_of_sentence(d, verbatim)}})
+                        "part_of_sentence": part_of_sentence(d, verbatim, src)}})
         writer = writer_of(f.get("記入"))
         if f.get("要約の確認"):
             name = f["要約の確認"].split()[0]

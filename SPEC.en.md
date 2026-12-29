@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.19.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.20.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -168,7 +168,7 @@ extracted: <YYYY-MM-DD>
 - `extract --header-only` adds a header made from the PDF to extracted text that has none (the body is unchanged). That header has `extractor: 不明（頭書きは後から足した）` (unknown; header added later) and, in place of `extracted:`, `annotated: <YYYY-MM-DD>`.
 - `body_sha256` is the fingerprint of the body when the header was written: what remains after the one line break that follows the header, with line breaks normalized to LF, in UTF-8. It is there to find later changes to the body even without the PDF (diagnosis 5).
   It does not show that the body is as in the PDF. For a header added with `extract --header-only`, it is the fingerprint of the body at that time. The fingerprint can be rewritten too, so this prevents accidents, not misuse.
-- For extracted text in which a person corrected OCR errors and the like, change the start of the header to `<!-- ocr`. The grade becomes 「PDF所持（OCR の抽出）」 (PDF held, OCR extraction) and its excerpts get the human-check mark (§2.2). `file` in a published package (§12.1) becomes null.
+- For extracted text in which a person corrected OCR errors and the like, change the start of the header to `<!-- ocr`. The grade becomes 「PDF所持（OCR の抽出）」 (PDF held, OCR extraction) and its excerpts get the human-check mark (§2.2). `file` in a published package (§12.1) becomes null. `extract --force` does not rebuild `<!-- ocr` text (to rebuild it, delete the file and then run extract).
 - A page belongs to an OCR text layer when it meets both: (1) invisible characters (render mode 3) make up half or more of its characters; (2) images cover 80% or more of the page area.
 
 ### 2.4.2 Extraction diagnoses
@@ -193,7 +193,7 @@ Only breakages of extracted text with a known fix are diagnosed. Web copies and 
 ### 2.4.3 Comparing with the PDF again
 
 `extract --verify [<key> ...]` compares extracted text with text made again from the PDF. It writes nothing. Differences in whitespace are ignored (page breaks are covered by diagnosis 2).
-For each source that differs, it prints how many lines on each side are found nowhere in the other, the lines found only in the extracted text (the first three, with pages), and the IDs of excerpts whose verbatim text is found in the current extracted text but not in the text made again (after evening out end-of-line hyphens and character forms, as in matching).
+For each source that differs, it prints how many lines on each side are found nowhere in the other, the lines found only in the extracted text (the first three, with pages), and the IDs of excerpts whose verbatim text is found in the current extracted text but not in the text made again (after evening out end-of-line hyphens, character forms, and differences in punctuation and symbols, as in matching).
 A difference does not always mean an edit. Text extracted outside cite-bridge and a different version of pymupdf also cause differences. For this reason it is not part of check and never becomes a pending item. `<!-- ocr` text and web copies are not compared.
 
 ## 3. Citations
@@ -535,7 +535,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.19.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.20.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -558,7 +558,7 @@ The following keys show the scope cite-bridge covered.
 | `total` | Everything counted: the sum of `content_checked`, `source_only`, `excluded` and `unmarked` |
 | `content_checked` | Sources tied to the mark of a claim citation. Their content was compared with the evidence |
 | `source_only` | Sources tied to the mark of a pointer citation. Only the presence of the source in the bibliography was checked (§3.1) |
-| `counted` | Whether the whole could be counted. false if there are marked citations but `total` is 0, otherwise true |
+| `counted` | Whether the whole could be counted. false if there are marked citations but `content_checked` and `source_only` are both 0, otherwise true |
 | `has_uncovered` | Whether there are citations not covered. true if `unmarked` is 1 or more, false if 0. null if `counted` is false |
 | `declared_total` | The total the author counted (the setting `declared_total`, §9), or null. A difference from `total` is not checked |
 | `method` | How it was counted. `pattern` and `repeat_pattern` are the regular expressions used, `default` is true / false for whether both are the defaults |
@@ -745,6 +745,10 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
   It added `extract --verify`, which compares extracted text with text made again from the PDF (§2.4.3).
   Existing extracted text without the fingerprint passes the check as it is and no state changes, so no migration steps are needed. To add the fingerprint, make the text again with `extract <key> --force`. For text extracted outside cite-bridge, characters may change and matches may be lost, so look with `--verify` first.
   The first sentence of the statement for the paper that `publish` prints now says "checking them against evidence" instead of "checking them against the original sources". The form of the package has not changed.
+- 0.20.0 widened the condition under which `counted` in `coverage` is false (§8). Before, it was only when `total` was 0, so a single year parenthesis that was not a citation made it true. Now it is false when no source is counted in the marked sentences, and check gives a NOTE.
+  For such a manuscript `check --strict` and `checkpoint` stop, so set `coverage.pattern` to match how the manuscript writes its citations. Fields and the states of approvals and confirmations do not change.
+  `part_of_sentence` in the package (§12.1) is now decided on the whole sentence instead of on the containing sentence cut at 600 characters. For excerpts from long sentences the value changes, and writing the package again also changes its ID. A published package can stay as it is.
+  Three more fixes: `extract --verify` also looks at verbatim text that matches apart from punctuation, `extract --force` no longer overwrites `<!-- ocr` text, and the list of excerpts no citation uses in review also shows excerpts written only in an instruction citation.
 
 ### Migration steps for 0.5.0
 
@@ -797,7 +801,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 {"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.19.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.20.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {
@@ -836,7 +840,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
   `file` is the fingerprint and page count of the file the author used, taken from the header of the extracted text or web copy (§2.4.1), or null when there is no header.
 - `content.excerpts` lists only the excerpts that claim citations rest on, in the order of the citations. It has every written field (§2.1); an optional field that is absent is an empty string (`evidence_kind` is `文`).
   `derived` holds the derived fields the writing tool produced (match, location, section kind, human check, hits); it is a record that the writing side produced them.
-  `derived.part_of_sentence` is true when the verbatim text is part of a sentence in the source, and false when it is a whole sentence (or two or more whole sentences). It is decided from the derived field 含む文 (the containing sentence, §2.2); differences in whitespace and symbols only are not counted. The text that was cut off is not released.
+  `derived.part_of_sentence` is true when the verbatim text is part of a sentence in the source, and false when it is a whole sentence (or two or more whole sentences). It is decided on the whole sentence, delimited as for 含む文 (the containing sentence, §2.2; the derived field 含む文 is cut at 600 characters, but no cut is made here); differences in whitespace and symbols only are not counted. The text that was cut off is not released.
   Where sentences end is a guess from the extracted text, and it can be true because a title or heading just before was taken as part of the sentence. It is null for an excerpt whose location is unknown, for an excerpt with an approximate match (the matched range is not certain), and for an absence excerpt. It was added in 0.18.0. A package without this key does not tell whether the text is part of a sentence.
   An absence excerpt (§2.1) has its searched terms in `searched_terms`, and `verbatim` and `verbatim_sha256` are null. Its `verbatim_fingerprint` is made from the searched terms (§4).
   `searched_terms` of a verbatim excerpt is an empty string.

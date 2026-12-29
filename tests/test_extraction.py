@@ -311,6 +311,27 @@ class ExtractionHeaderTest(unittest.TestCase):
         self.assertIn("違い paper2020:", out)
         self.assertNotIn("作り直したものに無い逐語", out)
 
+    def test_verify_reports_a_verbatim_that_matched_apart_from_punctuation(self):
+        """句読点を除いて当たっていた逐語も、抽出テキストだけにあれば出す。句読点だけが違う抽出では出さない（C92）。"""
+        self.edit_body()
+        self.write("bridge/excerpts/paper2020.md",
+                   self.read("bridge/excerpts/paper2020.md").replace(SENTENCE, self.EDITED.rstrip(".") + ";"))
+        self.assertIn("作り直したものに無い逐語: paper2020#e1", self.run_bridge("extract", "--verify")[1])
+        self.write("bridge/excerpts/paper2020.md", EXCERPT)
+        self.write_body(f"{PAGE1.replace(',', ';').replace('.', ' .')}\f{PAGE3}\n")
+        out = self.run_bridge("extract", "--verify")[1]
+        self.assertIn("違い paper2020:", out)
+        self.assertNotIn("作り直したものに無い逐語", out)
+
+    def test_force_does_not_overwrite_text_corrected_by_a_person(self):
+        self.edit_body()
+        self.write_body(self.txt.read_text(encoding="utf-8").replace("<!-- extract", "<!-- ocr", 1))
+        before = self.txt.read_bytes()
+        code, out = self.run_bridge("extract", "--force")
+        self.assertEqual(code, 0, out)
+        self.assertIn("skip paper2020: refs/_txt/paper2020.txt は OCR か人が直したテキスト", out)
+        self.assertEqual(self.txt.read_bytes(), before)
+
     def test_unreadable_characters_are_info(self):
         self.write_body(f"{PAGE1} ��\f{PAGE2_HIDDEN}\f{PAGE3}\n")
         self.assertEqual(self.run_bridge("extract", "paper2020", "--header-only")[0], 0)

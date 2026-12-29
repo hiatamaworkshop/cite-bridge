@@ -292,8 +292,8 @@ def section_at(src, off):
 SENT_END = re.compile(r"(?<=[.!?。．！？])[\"”’)]*\s+|(?<=[。．！？])")
 
 
-def context(src, a, b, limit=300):
-    """一致した箇所の前の文、逐語が文の途中で切れているときはその文全体、後の文。"""
+def sentence_bounds(src, a, b):
+    """逐語の位置 a〜b に対する、前の文の始まり、含む文の始まりと終わり、後の文の終わり。"""
     lo, hi = max(src.body_start, a - 2000), min(len(src.raw), b + 2000)
     win = src.raw[lo:hi]
     ends = [m.end() + lo for m in SENT_END.finditer(win)]
@@ -307,6 +307,12 @@ def context(src, a, b, limit=300):
     after = [e for e in ends if e >= b]
     e1 = after[0] if after else hi
     e2 = after[1] if len(after) >= 2 else hi
+    return s_prev, s0, e1, e2
+
+
+def context(src, a, b, limit=300):
+    """一致した箇所の前の文、逐語が文の途中で切れているときはその文全体、後の文。"""
+    s_prev, s0, e1, e2 = sentence_bounds(src, a, b)
 
     def clean(x, limit=limit):
         x = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", x)

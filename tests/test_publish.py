@@ -156,13 +156,28 @@ class PublishTest(unittest.TestCase):
         self.assertEqual([e["derived"]["part_of_sentence"] for e in doc["content"]["excerpts"]], [False, True, None])
         self.assertNotIn("although we did not test noise", self.read("pub/publication.json"))
 
+    def part_of(self, body, verbatim):
+        """body を抽出テキストとして、verbatim の抜き書きの part_of_sentence を作る。"""
+        from cite_bridge.publish import part_of_sentence
+        from cite_bridge.source import Source, locate
+        path = self.dir / "part.txt"
+        path.write_text(body, encoding="utf-8", newline="\n")
+        src = Source(path)
+        return part_of_sentence({"所在": "p.1", "照合": locate(verbatim, src)[0]}, verbatim, src)
+
     def test_part_of_sentence_does_not_mark_whole_sentences(self):
         """文の全体を写した抜き書きに、true を付けない（C88）。記号だけの余りは false、近似一致は範囲が確かでないので null。"""
-        from cite_bridge.publish import part_of_sentence
-        d = {"所在": "p.1", "照合": "一致", "含む文": "• Grids help."}
-        self.assertIs(part_of_sentence(d, "Grids help."), False)
-        self.assertIs(part_of_sentence({**d, "含む文": "Grids help in noise."}, "Grids help"), True)
-        self.assertIsNone(part_of_sentence({**d, "照合": "近似一致（重なり 90%）", "含む文": "Gr1ds help in noise."}, "Grids help in noise."))
+        self.assertIs(self.part_of("• Grids help.\n", "Grids help."), False)
+        self.assertIs(self.part_of("Grids help in noise.\n", "Grids help"), True)
+        self.assertIsNone(self.part_of("Gr1ds help users in a very noisy place.\n", "Grids help users in a very noisy place."))
+
+    def test_part_of_sentence_looks_past_the_length_shown(self):
+        """@含む文 は 600 字で切るが、切り取りの判定は文の全体で行う（C92）。"""
+        head = "The method " + "improves recall and precision " * 19 + "in all trials"
+        head += "y" * (599 - len(head))
+        self.assertIs(self.part_of(head + ", except in noisy places.\n", head), True)
+        whole = "The method " + "improves recall and precision " * 20 + "in all trials."
+        self.assertIs(self.part_of("• " + whole + "\n", whole), False)
 
     def test_every_key_is_in_the_spec(self):
         """書き出した JSON の鍵が、SPEC §12.1 の形にすべてある（マニフェストから写す欄と、対応表・people・files の中は除く）。"""

@@ -996,6 +996,12 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         data = json.loads(self.run_bridge("review", "--json", "--all")[1])
         self.assertEqual([e["id"] for e in data["excerpts_only"]], ["doe2020#e3"])  # 確認したものは一覧から消える
+        # 指示の引用に書いた抜き書きは、カードに出ないので一覧に残す（C92）
+        cit = self.read("bridge/citations.md")
+        self.write("bridge/citations.md", cit + "\n## c009\n種類: 指示\n文献: doe2020\n抜き書き: doe2020#e3\n")
+        data = json.loads(self.run_bridge("review", "--json", "--all")[1])
+        self.assertEqual([e["id"] for e in data["excerpts_only"]], ["doe2020#e3"])
+        self.write("bridge/citations.md", cit)
         # 引用に使い始めると、一覧には出ない（引用のカードで確かめる）
         self.write("bridge/citations.md", self.read("bridge/citations.md").replace("抜き書き: doe2020#e1", "抜き書き: doe2020#e1, doe2020#e3"))
         data = json.loads(self.run_bridge("review", "--json", "--all")[1])

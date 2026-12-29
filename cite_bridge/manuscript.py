@@ -113,7 +113,8 @@ def coverage_counts(text, bib, blocks):
     checked = sum(1 for c in marked if c["mark"] in claims)
     excluded = sum(1 for c in items if not c["marked"] and c["excluded"])
     unmarked = len(items) - len(marked) - excluded
-    counted = bool(items) or not manuscript_marks(text)  # 印があるのに 0 件なら、パターンが原稿の引用の書き方に合っていない
+    # 印があるのに印のある文の出典が 0 件なら、パターンが原稿の引用の書き方に合っていない。印の外の年の括弧があっても同じ（C92）
+    counted = bool(marked) or not manuscript_marks(text)
     return {"spans": len(marked) + unmarked, "in_marked_sentences": len(marked), "unmarked": unmarked,
             "parens": len({c["off"] for c in items}), "excluded": excluded,
             "total": len(items), "content_checked": checked, "source_only": len(marked) - checked, "counted": counted,

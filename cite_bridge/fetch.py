@@ -48,15 +48,18 @@ def cmd_extract(args):
                 continue
             if out.exists() and not args.force:
                 continue
-            d = pymupdf.open(src)
-            body = _pdf_body(d)
-            bad = garbled(body)
-            if bad:
-                print(f"skip {k}: {pdf}（{bad}。OCR か頁の画像で確かめる）")
+            if out.exists() and Source(out).raw.startswith("<!-- ocr"):  # 直した字は PDF から作り直せない（C92）
+                print(f"skip {k}: {out.as_posix()} は OCR か人が直したテキスト（作り直さない。作り直すならファイルを消してから）")
                 continue
-            head = _header(pdf, src, d, body, f"pymupdf {pymupdf.__version__}", f"extracted: {datetime.date.today().isoformat()}")
-            out.write_text(head + body, encoding="utf-8", newline="\n")
-            print(f"ok   {k}: {out.as_posix()}（{len(d)} 頁）")
+            with pymupdf.open(src) as d:
+                body = _pdf_body(d)
+                bad = garbled(body)
+                if bad:
+                    print(f"skip {k}: {pdf}（{bad}。OCR か頁の画像で確かめる）")
+                    continue
+                head = _header(pdf, src, d, body, f"pymupdf {pymupdf.__version__}", f"extracted: {datetime.date.today().isoformat()}")
+                out.write_text(head + body, encoding="utf-8", newline="\n")
+                print(f"ok   {k}: {out.as_posix()}（{len(d)} 頁）")
 
 
 LINES_SHOWN = 3  # --verify で、抽出テキストにだけある行を文献ごとに出す数
@@ -83,7 +86,8 @@ def _verify(keys):
             if old.raw.startswith("<!-- ocr"):
                 print(f"skip {k}: {out.as_posix()} は OCR か人が直したテキスト（比べない）")
                 continue
-            body = _pdf_body(pymupdf.open(src))
+            with pymupdf.open(src) as d:
+                body = _pdf_body(d)
             if _packed(old.body()) == _packed(body):
                 same += 1
                 print(f"ok   {k}: {out.as_posix()}")
@@ -125,12 +129,15 @@ def _made_by(old, pdf):
 
 
 def _lost_verbatims(key, old, new):
-    """今の抽出テキストにはあり、作り直したものに無い逐語の抜き書きの ID。行末のハイフンと字形の違いは、逐語の照合と同じくそろえる。"""
+    """今の抽出テキストにはあり、作り直したものに無い逐語の抜き書きの ID。
+
+    逐語の照合の一番ゆるい正規化（行末のハイフン、字形、句読点と記号の違いを無視する）でそろえて探す。それで当たる逐語も check を通るため（C92）。
+    """
     path = cfg.EXC_DIR / f"{key}.md"
     if not path.exists():
         return []
     def flat(text):
-        return _packed(normalize(text, "nfkc")[0])
+        return normalize(text, "alnum")[0]
 
     old, new, res = flat(old), flat(new), []
     for b in parse_blocks(path)[1]:
@@ -156,8 +163,8 @@ def _add_header(key, pdf, src, out):
     if not src.exists():
         print(f"skip {key}: {src} が無い")
         return
-    d = pymupdf.open(src)
-    head = _header(pdf, src, d, raw, "不明（頭書きは後から足した）", f"annotated: {datetime.date.today().isoformat()}")
+    with pymupdf.open(src) as d:
+        head = _header(pdf, src, d, raw, "不明（頭書きは後から足した）", f"annotated: {datetime.date.today().isoformat()}")
     out.write_bytes((head + raw).encode("utf-8"))
     print(f"ok   {key}: {out.as_posix()} に頭書きを足した（本文は変えていない）")
 
