@@ -49,15 +49,7 @@ def sentence_at(text, off):
 
 def sentence_bounds(text, off):
     """off を含む文の (開始, 終了)。sentence_at の本体。"""
-    if cfg.PARAGRAPH == "blank":
-        b = [m.end() for m in re.finditer(r"\n[ \t]*\n", text[:off])]
-        a = b[-1] if b else 0
-        m = re.compile(r"\n[ \t]*\n").search(text, off)
-        z = m.start() if m else len(text)
-    else:
-        a = text.rfind("\n", 0, off) + 1
-        z = text.find("\n", off)
-        z = len(text) if z < 0 else z
+    a, z = paragraph_bounds(text, off)
     start, depth = a, 0
     for i in range(a, z):
         c = text[i]
@@ -70,6 +62,39 @@ def sentence_bounds(text, off):
                 return start, i + 1
             start = i + 1
     return start, z
+
+
+def paragraph_bounds(text, off):
+    """off を含む段落の (開始, 終了)。区切りは設定 manuscript.paragraph。"""
+    if cfg.PARAGRAPH == "blank":
+        b = [m.end() for m in re.finditer(r"\n[ \t]*\n", text[:off])]
+        a = b[-1] if b else 0
+        m = re.compile(r"\n[ \t]*\n").search(text, off)
+        z = m.start() if m else len(text)
+    else:
+        a = text.rfind("\n", 0, off) + 1
+        z = text.find("\n", off)
+        z = len(text) if z < 0 else z
+    return a, z
+
+
+def outside_sentences(text, off):
+    """off の印と同じ段落にある、本文（印を含む文）の外の文の並び。自分の印を持つ文は数えない（C93）。
+
+    外の文は本文の指紋にも引用符の照合にも入らないので、直しても要再確認にならない。
+    """
+    a, z = paragraph_bounds(text, off)
+    own = sentence_bounds(text, off)
+    marks = [pos for _, pos, _ in manuscript_marks(text)]
+    res, i = [], a
+    while i < z:
+        s, e = sentence_bounds(text, i)
+        if (s, e) != own and not any(s <= pos < e for pos in marks):
+            sent = re.sub(r"\s{2,}", " ", text[s:e]).strip()
+            if sent:
+                res.append(sent)
+        i = max(e, i + 1)
+    return res
 
 
 def unmark(text):

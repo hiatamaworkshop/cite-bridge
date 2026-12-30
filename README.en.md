@@ -114,6 +114,7 @@ The block points to the Japanese originals, which agents can read as they are. Y
   and waits until a person, or an external AI the person delegates to, records a check against the original (the "要ヒューマンチェック" (human check) section of SKILL.md).
 - Sources without a mark (citations with no mark placed) are not checked. The "網羅" (coverage) line of `check` and `coverage` give their count and list.
 - Sentences with neither a source nor a mark are not looked at. Even if the sentence after a citation stretches what was cited into a stronger claim, it appears in no count and no list.
+- What an approval protects is the one sentence containing the mark. If quoted text continues outside it, editing that part does not lead to recheck. `check` reports a sentence outside, in the same paragraph, that is contained in the verbatim text as it is, but not one whose notation or extracted characters differ from the verbatim text, nor one in another paragraph.
 - cite-bridge cannot tell whether an approval was given carelessly (it does not record whether page images were opened, for example). It prevents mistakes, not misuse.
 - Heading (section) detection is a best guess.
 

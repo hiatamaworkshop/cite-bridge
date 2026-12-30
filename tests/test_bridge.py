@@ -225,6 +225,31 @@ class BridgeTest(unittest.TestCase):
         self.write("manuscript.md", "参加者は課題を終えた（Doe, 2020）〔c001〕。\n")
         self.assertNotIn(note, self.run_bridge("check")[1])
 
+    def test_outside_sentence_in_verbatim_is_note(self):
+        """本文の外の文が根拠の逐語にあると NOTE。囲むか印を付けると消え、指紋と ERROR は変わらない（C93）。"""
+        self.run_bridge("derive")
+        note = "c001: 本文の外の文"
+        head, tail = "参加者は課題を終えた", "（Doe, 2020）〔c001〕。\n"
+        verbatim = next(ln for ln in EXCERPTS.splitlines() if ln.startswith("逐語:")).split(":", 1)[1].strip()
+        words = verbatim.rstrip(".。")
+
+        def check(manuscript, *args):
+            self.write("manuscript.md", manuscript)
+            return self.run_bridge("check", *args)
+
+        self.assertNotIn(note, check(head + tail)[1])
+        for text in (f"{words}。{head}{tail}", f"{head}{tail.rstrip()}{words}。\n"):  # 本文の前と後
+            code, out = check(text)
+            self.assertEqual(code, 0, out)
+            self.assertIn(note, out)
+            self.assertEqual(self.run_bridge("check", "--strict")[0], 1)
+        out = self.run_bridge("review", "--json")[1]
+        self.assertIn("outside_sentence_in_verbatim", out)
+        self.assertNotIn(note, check(f"逐語に無い文。{head}{tail}")[1])
+        self.assertNotIn(note, check(f"{words}〔c009〕。{head}{tail}")[1])  # 外の文が自分の印を持つ
+        self.assertNotIn(note, check(f"「{words}。{head}」{tail}")[1])  # 一文に囲む
+        self.assertNotIn(note, check(f"{words}。\n{head}{tail}")[1])  # 隣の段落は見ない
+
     def test_unapplied_decisions_file_is_note(self):
         home = self.dir / "home"
         env = {**self.clean_env(), "HOME": str(home), "USERPROFILE": str(home)}

@@ -24,6 +24,7 @@ from .manuscript import (
     mark_keys,
     manuscript_marks,
     mask_comments,
+    outside_sentences,
     refs_in,
     independence_problem,
     sentence_at,
@@ -341,6 +342,14 @@ def run_check():
                 same = [p for p in pool if any(is_cjk(c) for c in p) == qcjk]
                 if same and not any(normalize(q, "alnum")[0] in normalize(p, "alnum")[0] for p in same):
                     err("quote_not_in_verbatim", f"本文の引用「{q[:30]}…」が抜き書きの逐語に無い")
+            if not again:  # 引いた文章が本文の外にも続いていると、そこは直しても要再確認にならない（C93）
+                pool = [normalize(excerpts[r]["逐語"], "alnum")[0] for r in refs if excerpts.get(r, {}).get("逐語")]
+                left = [s for s in outside_sentences(text, ids_in_text[cid][0])
+                        if (n := normalize(unmark(s), "alnum")[0]) and any(n in p for p in pool)]
+                if left:
+                    note("outside_sentence_in_verbatim",
+                         f"本文の外の文「{left[0][:30]}{'…' if len(left[0]) > 30 else ''}」{f'ほか {len(left) - 1} 文' if len(left) > 1 else ''}が根拠の逐語にある"
+                         "（直しても要再確認にならない。引用を「」で囲んで本文の一文に入れるか、その文にも印を付ける）")
             state, extra = approval_state(f, b.get("records", {}), fp, evidence_hash(refs, excerpts, f.get("人の読み", "")))
             uncounted = uncounted_approval(state, extra, f, excerpts)  # §2.1 の条件 3 と §3.2。書き手と独立でない model と model の承認は確認待ち（C18、C41）
             if uncounted:
