@@ -97,6 +97,14 @@ def outside_sentences(text, off):
     return res
 
 
+def lacks_words(sentence):
+    """印と括弧（（）と()）の中を除くと、文字（かな・漢字・欧字など）が残らないか。脚注の番号や出典の括弧だけの本文（C69、C94）。"""
+    s, n = unmark(sentence), 1
+    while n:
+        s, n = re.subn(r"（[^（）]*）|\([^()]*\)", "", s)
+    return not any(c.isalpha() for c in s)
+
+
 def unmark(text):
     """印を外す。印の正規表現に名前つきのグループ strip があればその部分だけを外す（LaTeX の cite{key} は残す）。"""
     if "strip" in cfg.MARK_RE.groupindex:

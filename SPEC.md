@@ -5,7 +5,7 @@ English: [SPEC.en.md](SPEC.en.md)（正本はこの日本語の版で、英語�
 この文書は、道具が読み書きするファイルの形式の正本である。実装（bridge.py と cite_bridge/）と食い違ったときは、この文書に合わせて実装か文書を直す。
 使い方と運用の作法は SKILL.md にある。
 
-- 形式の版: 0.21.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
+- 形式の版: 0.22.0（cite_bridge/config.py の `TOOL_VERSION`）。マニフェストに記録する。固める範囲、変えるときの手順、移行の手順は §11。
 - 文字コードは UTF-8、改行は LF。
 - 欄名と値は日本語を正とし、英語の別名も受ける（§10）。内部では日本語にそろえる。
 
@@ -193,6 +193,7 @@ extracted: <YYYY-MM-DD>
 `# 引用` の見出しの下に `対象: <原稿のパス>` を書き、`## c001`、`## c002` …（原稿の印の ID）のブロックを並べる。
 原稿の引用の直後に印を置く（既定は〔c001〕）。印は一つの ID につき一箇所。
 印は文の終わりの「。」より前に置く。後に置くと引用の本文が印だけになり、check が確認待ちにする。
+本文から印と括弧（（）と()）の中を除くと文字（かな・漢字・欧字など）が残らないとき（脚注の番号だけ、出典の括弧だけ）も、check が確認待ちにする。
 本文の指紋と引用符の照合が見るのは印を含む一文だけである。印と同じ段落（`manuscript.paragraph`）の、本文の外の文が根拠の逐語に含まれるとき（文字と数字だけを残して比べる。自分の印を持つ文は除く）、check が確認待ちにする。
 引用を「」で囲んで本文の一文に入れるか、その文にも印を付けると消える。隣の段落は見ない。表記や抽出の字が逐語と違う文は拾えない。
 
@@ -379,7 +380,7 @@ extracted: <YYYY-MM-DD>
 | `orphan_block` | errors | ブロックの印が原稿に無い |
 | `duplicate_mark` | errors | 原稿に同じ印が二箇所以上ある |
 | `invalid_kind` | errors | 種類が語彙の外 |
-| `mark_only_sentence` | notes | 本文が印だけ |
+| `mark_only_sentence` | notes | 本文が印だけか、番号や括弧だけ（§3） |
 | `pointer_source_unknown` | errors | 指示の引用の文献が書誌に無い |
 | `pointer_key_mismatch` | errors | 原稿の印の key と文献が合わない |
 | `excerpt_key_mismatch` | errors | 原稿の印の key と抜き書きの文献が合わない |
@@ -519,7 +520,7 @@ status は pending / accepted / rejected。decided は、受け入れたとき�
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.21.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.22.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -733,6 +734,8 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
   ほかに、`extract --verify` が句読点を除いて当たる逐語も見る、`extract --force` が `<!-- ocr` のテキストを上書きしない、review の「引用に使われていない抜き書き」に指示の引用にだけ書いた抜き書きも出す、の三つを直した。
 - 0.21.0 で、指摘のコード `outside_sentence_in_verbatim` を足した（§3、§5.2）。当たる原稿は `check --strict` と `checkpoint` が止まるので、引用を「」で囲んで一文にするか、外の文にも印を付ける。
   「」で囲むと引用符の照合が働くので、抜き書きの逐語は囲んだ範囲の全体を含むこと。欄・形式名・指紋と承認・確認の状態は変わらない。
+- 0.22.0 で、`mark_only_sentence` に当たる本文を広げた（§3）。前は本文が印だけのときで、今は番号や記号だけ、括弧だけの本文も当たる。当たる原稿は `check --strict` と `checkpoint` が止まるので、印を引いた文章の「。」より前に置き直す。
+  本文が変わるので、その引用の承認は要再確認になる。欄・形式名・指紋の作り方と承認・確認の数え方は変わらない。
 
 ### 0.5.0 の移行の手順
 
@@ -785,7 +788,7 @@ SKILL.md の「設定」の節にひな形がある。表は鍵の一覧であ�
 {"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.21.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.22.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {

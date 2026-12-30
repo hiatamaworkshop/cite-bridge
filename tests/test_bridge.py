@@ -225,6 +225,23 @@ class BridgeTest(unittest.TestCase):
         self.write("manuscript.md", "参加者は課題を終えた（Doe, 2020）〔c001〕。\n")
         self.assertNotIn(note, self.run_bridge("check")[1])
 
+    def test_citation_with_only_a_number_or_parenthesis_is_note(self):
+        """本文が番号や括弧だけの引用は NOTE。括弧の外に文字があれば出ない（C94）。"""
+        self.run_bridge("derive")
+        note = "c001: 本文が番号や括弧だけの引用"
+        head = "参加者は課題を終えた。"
+        for body in ("1", "（Doe, 2020）", "(Doe (ed.), 2020) 12"):
+            self.write("manuscript.md", f"{head}{body}〔c001〕。\n")
+            code, out = self.run_bridge("check")
+            self.assertEqual(code, 0, out)
+            self.assertIn(note, out, body)
+        self.assertEqual(self.run_bridge("check", "--strict")[0], 1)
+        self.assertIn("mark_only_sentence", self.run_bridge("review", "--json")[1])
+        self.write("bridge/citations.md", "# 引用\n対象: manuscript.md\n\n## c001\n種類: 指示\n文献: doe2020\n")
+        self.assertIn(note, self.run_bridge("check")[1])
+        self.write("manuscript.md", f"{head}詳しくは別稿（Doe, 2020）〔c001〕。\n")
+        self.assertNotIn(note, self.run_bridge("check")[1])
+
     def test_outside_sentence_in_verbatim_is_note(self):
         """本文の外の文が根拠の逐語にあると NOTE。囲むか印を付けると消え、指紋と ERROR は変わらない（C93）。"""
         self.run_bridge("derive")

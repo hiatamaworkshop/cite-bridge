@@ -21,6 +21,7 @@ from .manuscript import (
     evidence_hash,
     fingerprint,
     heading_at,
+    lacks_words,
     mark_keys,
     manuscript_marks,
     mask_comments,
@@ -274,8 +275,13 @@ def run_check():
                 continue
             sent = sentence_at(text, ids_in_text[cid][0])
             fp = fingerprint(sent)
-            if not again and not re.sub(r"\s", "", unmark(sent)):  # 本文の指紋も引用符の照合も、空の本文には働かない（C69）
-                note("mark_only_sentence", "本文が印だけの引用（印は文の終わりの「。」より前に置く）")
+            if not again and lacks_words(sent):  # 本文の指紋も引用符の照合も、引いた文章に働かない（C69、C94）
+                body = unmark(sent).strip()
+                if not body:
+                    note("mark_only_sentence", "本文が印だけの引用（印は文の終わりの「。」より前に置く）")
+                else:
+                    note("mark_only_sentence", f"本文が番号や括弧だけの引用「{body[:30]}{'…' if len(body) > 30 else ''}」"
+                         "（印は引いた文章の「。」より前に置き直す）")
             if kind == "指示":
                 if f.get("文献") not in bib:
                     err("pointer_source_unknown", "指示の引用は 文献 に書誌の key を書く")
