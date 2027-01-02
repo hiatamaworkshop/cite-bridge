@@ -244,6 +244,7 @@ def run_check():
             ids_in_text.setdefault(cid, []).append(off)
             if mkey:
                 keys_in_text[cid] = {k.strip() for k in mkey.split(",")}
+        mark_offs = [off for _, off, _ in marks]
         block_ids = set()
         counts = {"承認済": 0, "要再確認": 0, "未承認": 0, "指示": 0}
         first_line = {}  # 同じ ID の最初のブロックの行（重複を見つけたとき、先の行を書く）
@@ -350,8 +351,9 @@ def run_check():
                     err("quote_not_in_verbatim", f"本文の引用「{q[:30]}…」が抜き書きの逐語に無い")
             if not again:  # 引いた文章が本文の外にも続いていると、そこは直しても要再確認にならない（C93）
                 pool = [normalize(excerpts[r]["逐語"], "alnum")[0] for r in refs if excerpts.get(r, {}).get("逐語")]
-                left = [s for s in outside_sentences(text, ids_in_text[cid][0])
-                        if (n := normalize(unmark(s), "alnum")[0]) and any(n in p for p in pool)]
+                left = [s for s in outside_sentences(text, ids_in_text[cid][0], mark_offs)
+                        # 箇条書きの番号や一字の切れ端は、逐語に偶然含まれるので数えない（C96）
+                        if len(n := normalize(s, "alnum")[0]) >= 2 and any(c.isalpha() for c in n) and any(n in p for p in pool)]
                 if left:
                     note("outside_sentence_in_verbatim",
                          f"本文の外の文「{left[0][:30]}{'…' if len(left[0]) > 30 else ''}」{f'ほか {len(left) - 1} 文' if len(left) > 1 else ''}が根拠の逐語にある"

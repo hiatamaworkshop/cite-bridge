@@ -5,7 +5,7 @@ Japanese original: [SPEC.md](SPEC.md). This English version is a translation; th
 This document is the authoritative definition of the formats of the files the tool reads and writes. Where it disagrees with the implementation (bridge.py and cite_bridge/), fix the implementation or this document so that they agree.
 How to use and run the tool is in SKILL.md.
 
-- Format version: 0.22.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
+- Format version: 0.23.0 (`TOOL_VERSION` in cite_bridge/config.py). It is recorded in the manifest. What is frozen, how changes are made, and migration steps are in §11.
 - Character encoding is UTF-8; line endings are LF.
 - Japanese field names and values are canonical; English aliases are also accepted (§10). Internally everything is normalized to Japanese.
   In this translation, field names and values are given in Japanese with the English alias in parentheses, e.g. 逐語 (verbatim).
@@ -201,8 +201,8 @@ A difference does not always mean an edit. Text extracted outside cite-bridge an
 Under the heading `# 引用`, write `対象: <path to the manuscript>` (target), then list blocks `## c001`, `## c002` … (the IDs of the marks in the manuscript).
 Put a mark right after the citation in the manuscript (〔c001〕 by default). Each ID has one mark in one place.
 Put the mark before the 「。」 or period that ends the sentence. A mark placed after it leaves a citation whose text is only the mark, and check reports it as awaiting confirmation.
-check also reports it as awaiting confirmation when nothing with letters (kana, kanji, Latin letters and the like) is left in the sentence after removing the mark and the contents of parentheses （） and () (only a footnote number, only a source parenthesis).
-The fingerprint of the sentence and the quotation check look only at the one sentence containing the mark. When a sentence outside it, in the same paragraph (`manuscript.paragraph`), is contained in the verbatim text of the evidence (compared keeping letters and digits only; sentences with their own mark are left out), check reports it as awaiting confirmation.
+check also reports it as awaiting confirmation when nothing with letters (kana, kanji, Latin letters and the like) is left in the sentence after removing the mark and the contents of parentheses （） and () that do not contain a mark (only a footnote number, only a source parenthesis).
+The fingerprint of the sentence and the quotation check look only at the one sentence containing the mark. When a sentence outside it, in the same paragraph (`manuscript.paragraph`), is contained in the verbatim text of the evidence (compared keeping letters and digits only; sentences with their own mark are left out, as are sentences whose kept characters include no letter or are only one character), check reports it as awaiting confirmation.
 It goes away when the quotation is put inside 「」 within that one sentence, or when that sentence gets its own mark. Neighboring paragraphs are not looked at. A sentence whose notation or extracted characters differ from the verbatim text is not caught.
 
 ### 3.1 Written fields
@@ -539,7 +539,7 @@ Written by `checkpoint` at a point that has passed `check --strict`. When there 
 
 ```json
 {"format": "cite-bridge-manifest/1",
- "tool": {"name": "cite-bridge", "version": "0.22.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.23.0", "sha256": "<道具のソースの指紋>", "commit": "<道具のフォルダの最終コミット | null>", "dirty": false},
  "checkpoint": "<UTC 時刻>", "label": "",
  "git": {"head": "<HEAD>", "uncommitted": ["…"]},
  "files": {"config": {"path", "sha256"}, "bibliography": {…}, "manuscript": {…}, "citations": {…},
@@ -752,11 +752,13 @@ Formats that are not frozen (worksheets, drafts, candidates, eval sets and resul
 - 0.20.0 widened the condition under which `counted` in `coverage` is false (§8). Before, it was only when `total` was 0, so a single year parenthesis that was not a citation made it true. Now it is false when no source is counted in the marked sentences, and check gives a NOTE.
   For such a manuscript `check --strict` and `checkpoint` stop, so set `coverage.pattern` to match how the manuscript writes its citations. Fields and the states of approvals and confirmations do not change.
   `part_of_sentence` in the package (§12.1) is now decided on the whole sentence instead of on the containing sentence cut at 600 characters. For excerpts from long sentences the value changes, and writing the package again also changes its ID. A published package can stay as it is.
-  Three more fixes: `extract --verify` also looks at verbatim text that matches apart from punctuation, `extract --force` no longer overwrites `<!-- ocr` text, and the list of excerpts no citation uses in review also shows excerpts written only in an instruction citation.
+  Three more fixes: `extract --verify` also looks at verbatim text that matches apart from punctuation, `extract --force` no longer overwrites `<!-- ocr` text, and the list of excerpts no citation uses in review also shows excerpts written only in a pointer citation.
 - 0.21.0 added the issue code `outside_sentence_in_verbatim` (§3, §5.2). A manuscript it applies to stops at `check --strict` and `checkpoint`, so either put the quotation inside 「」 to make one sentence, or give the outside sentence its own mark.
   Inside 「」 the quotation check applies, so the verbatim text of the excerpt must contain the whole quoted span. Fields, format names, fingerprints and the states of approvals and confirmations do not change.
 - 0.22.0 widened which sentences get `mark_only_sentence` (§3). Before, it was a sentence that is only the mark; now a sentence of only numbers or symbols, or only parentheses, gets it too. A manuscript it applies to stops at `check --strict` and `checkpoint`, so move the mark before the 「。」 of the quoted text.
   The sentence changes, so the approval of that citation needs recheck. Fields, format names, how fingerprints are made, and how approvals and confirmations are counted do not change.
+- 0.23.0 narrowed two conditions for awaiting confirmation (§3). `mark_only_sentence` now keeps the contents of parentheses that contain a mark (a supplementary sentence wrapped in parentheses no longer gets it; neither does a sentence whose mark is placed inside a source parenthesis).
+  `outside_sentence_in_verbatim` no longer counts outside sentences with no letter, or with only one letter or digit (list numbers and the like). Fields, format names, fingerprints and file states do not change, so no migration is needed.
 
 ### Migration steps for 0.5.0
 
@@ -809,7 +811,7 @@ The reading side does not have to be cite-bridge; it can be implemented from thi
 {"format": "cite-bridge-publication/2",
  "id": "sha256-<64 桁>",
  "spec": {"fingerprint": "sha1-8", "identity": "sha256-jcs"},
- "tool": {"name": "cite-bridge", "version": "0.22.0", "sha256": "…", "commit": "…", "dirty": false},
+ "tool": {"name": "cite-bridge", "version": "0.23.0", "sha256": "…", "commit": "…", "dirty": false},
  "vocabulary": {"strength": {"観察": "observation"}, "diff": {"一致": "identical"}, "kind": {"主張": "claim"},
                 "evidence_kind": {"文": "text"}, "result": {"一致": "match", "違う": "differs"}},
  "content": {

@@ -241,6 +241,11 @@ class BridgeTest(unittest.TestCase):
         self.assertIn(note, self.run_bridge("check")[1])
         self.write("manuscript.md", f"{head}詳しくは別稿（Doe, 2020）〔c001〕。\n")
         self.assertNotIn(note, self.run_bridge("check")[1])
+        # 印を含む括弧は中を残す（C96）
+        for body, noted in (("（詳細は Doe, 2020 を参照〔c001〕）", False), ("(Note the limit (Doe, 2020)〔c001〕)", False),
+                            ("（Doe, 2020〔c001〕）", False), ("（〔c001〕）", True), ("（（Doe, 2020）〔c001〕）", True)):
+            self.write("manuscript.md", f"{head}{body}。\n")
+            (self.assertIn if noted else self.assertNotIn)(note, self.run_bridge("check")[1], body)
 
     def test_outside_sentence_in_verbatim_is_note(self):
         """本文の外の文が根拠の逐語にあると NOTE。囲むか印を付けると消え、指紋と ERROR は変わらない（C93）。"""
@@ -266,6 +271,9 @@ class BridgeTest(unittest.TestCase):
         self.assertNotIn(note, check(f"{words}〔c009〕。{head}{tail}")[1])  # 外の文が自分の印を持つ
         self.assertNotIn(note, check(f"「{words}。{head}」{tail}")[1])  # 一文に囲む
         self.assertNotIn(note, check(f"{words}。\n{head}{tail}")[1])  # 隣の段落は見ない
+        for fragment in ("12", "（12）", "a"):  # 文字の無い切れ端と一字の切れ端は数えない（C96）
+            self.assertNotIn(note, check(f"{fragment}。{head}{tail}")[1], fragment)
+        self.assertIn(note, check(f"on。{head}{tail}")[1])  # 二字からは数える
 
     def test_unapplied_decisions_file_is_note(self):
         home = self.dir / "home"

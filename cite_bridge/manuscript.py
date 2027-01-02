@@ -49,7 +49,14 @@ def sentence_at(text, off):
 
 def sentence_bounds(text, off):
     """off を含む文の (開始, 終了)。sentence_at の本体。"""
-    a, z = paragraph_bounds(text, off)
+    for start, end in sentence_spans(text, *paragraph_bounds(text, off)):
+        if off < end:
+            break
+    return start, end
+
+
+def sentence_spans(text, a, z):
+    """段落 [a, z) の文の (開始, 終了) を前から順に返す。最後は残り（文の終わりで終わる段落では空）。"""
     start, depth = a, 0
     for i in range(a, z):
         c = text[i]
@@ -58,10 +65,9 @@ def sentence_bounds(text, off):
         elif c in "」”":
             depth = max(0, depth - 1)
         elif depth == 0 and cfg.SENT_END_RE.match(text, i):
-            if i >= off:
-                return start, i + 1
+            yield start, i + 1
             start = i + 1
-    return start, z
+    yield start, z
 
 
 def paragraph_bounds(text, off):
@@ -78,31 +84,29 @@ def paragraph_bounds(text, off):
     return a, z
 
 
-def outside_sentences(text, off):
+def outside_sentences(text, off, marks):
     """off の印と同じ段落にある、本文（印を含む文）の外の文の並び。自分の印を持つ文は数えない（C93）。
 
-    外の文は本文の指紋にも引用符の照合にも入らないので、直しても要再確認にならない。
+    marks は原稿の印の位置の並び。外の文は本文の指紋にも引用符の照合にも入らないので、直しても要再確認にならない。
     """
-    a, z = paragraph_bounds(text, off)
-    own = sentence_bounds(text, off)
-    marks = [pos for _, pos, _ in manuscript_marks(text)]
-    res, i = [], a
-    while i < z:
-        s, e = sentence_bounds(text, i)
-        if (s, e) != own and not any(s <= pos < e for pos in marks):
+    res = []
+    for s, e in sentence_spans(text, *paragraph_bounds(text, off)):
+        if not (s <= off < e) and not any(s <= pos < e for pos in marks):
             sent = re.sub(r"\s{2,}", " ", text[s:e]).strip()
             if sent:
                 res.append(sent)
-        i = max(e, i + 1)
     return res
 
 
 def lacks_words(sentence):
-    """印と括弧（（）と()）の中を除くと、文字（かな・漢字・欧字など）が残らないか。脚注の番号や出典の括弧だけの本文（C69、C94）。"""
-    s, n = unmark(sentence), 1
-    while n:
-        s, n = re.subn(r"（[^（）]*）|\([^()]*\)", "", s)
-    return not any(c.isalpha() for c in s)
+    """印と、印を含まない括弧（（）と()）の中を除くと、文字（かな・漢字・欧字など）が残らないか。
+
+    脚注の番号や出典の括弧だけの本文を見つける（C69、C94）。印を含む括弧は、括弧で囲んだ補足の文なので中を残す（C96）。
+    """
+    s, old = sentence, None
+    while s != old:  # 内側の括弧から順に除く
+        old, s = s, re.sub(r"（[^（）]*）|\([^()]*\)", lambda m: m.group(0) if cfg.MARK_RE.search(m.group(0)) else "", s)
+    return not any(c.isalpha() for c in unmark(s))
 
 
 def unmark(text):

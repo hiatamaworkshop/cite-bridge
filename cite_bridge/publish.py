@@ -174,7 +174,7 @@ def part_of_sentence(derived, verbatim, src):
     含む文のうち逐語の外に残る字が、箇条書きの記号や空白だけなら、文の全体とみなす。
     導く欄の @含む文 は 600 字で切るので使わず、抽出テキストの文の全体を見る（C92）。
     """
-    if "所在" not in derived or derived.get("照合", "").startswith("近似一致"):
+    if src is None or "所在" not in derived or derived.get("照合", "").startswith("近似一致"):
         return None
     _, a, b = locate(verbatim, src)
     _, s0, e1, _ = sentence_bounds(src, a, b)
@@ -230,12 +230,12 @@ def build(manifest, conf, published_at, coverage):
 
     excerpts, summary_checks, source_checks = [], [], []
     for eid in used:
-        f, d, rec, _ = exc[eid]
+        f, d, rec, hd = exc[eid]
         key = eid.split("#")[0]
         out = key not in withhold and eid not in withhold
         absent = cfg.is_absence(f)  # 不在の抜き書き。逐語は無く、指紋は探した語から作る（SPEC §4、§12.1）
         verbatim = cfg.checked_text(f)
-        src = cache.get(grade_of(key, bib)[1])
+        src = cache.get(Path(hd["抽出"])) if hd.get("抽出") else None
         excerpts.append({
             "id": eid, "verbatim": verbatim if out and not absent else None, "verbatim_fingerprint": verbatim_fingerprint(verbatim),
             "verbatim_sha256": None if absent else verbatim_sha256(verbatim),
