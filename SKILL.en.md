@@ -137,6 +137,8 @@ Rules for delegating.
   For a verbatim that matching does not find, the image is the page with the most hits from fragments of the verbatim (when it has at least twice as many as the next page), with a note that it may be the wrong page. The location stays underived.
   review's md output is kept as material to hand to an AI, and for situations where the HTML cannot be opened.
 - The page where a person looks and decides is the approval HTML made by review --html (a single file that opens on its own, with page images embedded).
+  Each piece of evidence carries links to the original and the text of its bibliography entry. A PDF link opens at the page (#page=N); a Web snapshot links to the passage on the URL in its header (a text fragment; Chrome is the assumed browser) and to the saved text of the snapshot.
+  Links to local files open only on the PC that made the HTML, and the HTML contains that PC's folder names. The live Web page may differ from the snapshot that was taken.
   On each citation's card a person enters hold, approve or return with a reason, and a mark that the summary was checked. Input is kept temporarily in the browser and finally saved as a decisions file (JSON).
   The HTML writes nothing. When the decisions file is passed to apply, it compares the fingerprints at the time the HTML was made (sentence, evidence, summary) with the current ones,
   and writes only those that match, with the same functions as approve and confirm. Those that do not match are reported and not written (this prevents approving what was not seen).

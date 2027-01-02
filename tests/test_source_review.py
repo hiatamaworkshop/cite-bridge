@@ -272,6 +272,44 @@ class SourceReviewTest(unittest.TestCase):
             "excerpts_only": []}
         html = review_page(data)
         self.assertNotIn('data-scheck="doe2020（新 1）"', html)
+    # ---- C97（承認の HTML から原本へ移るリンク）
+
+    def test_html_links_to_original(self):
+        make_pdf(self.dir / "refs" / "ocr2020.pdf")
+        self.write("refs/_web/acme_docs.txt", "<!-- snapshot\nurl: https://acme.example/docs\nretrieved: 2026-01-01\n"
+                   "type: html\n-->\nSay \"Show-labels, please\".\n")
+        self.write("bridge/excerpts/acme_docs.md", excerpt("acme_docs", "e1", 'Say "Show-labels, please".')
+                   + "\n## e2\n探した語: pricing\n強さ: 観察\n要約: 要約。\n言っていないこと: なし。\n記入: test\n")
+        self.write("bridge/excerpts/ocr2020.md", excerpt("ocr2020", "e1", OCR_SENTENCE)
+                   + f"\n## e2\n逐語: {UNMATCHED_OCR}\n強さ: 観察\n要約: 要約。\n言っていないこと: なし。\n記入: test\n"
+                   + "\n## e3\n探した語: pricing\n強さ: 観察\n要約: 要約。\n言っていないこと: なし。\n記入: test\n")
+        self.run_bridge("derive")
+        code, out = self.run_bridge("review", "--html", "-o", "review.html")
+        self.assertEqual(code, 0, out)
+        html = self.read("review.html")
+        pdf = (self.dir / "refs" / "ocr2020.pdf").resolve().as_uri()
+        self.assertIn(f'href="{pdf}#page=2" target="_blank" rel="noopener">原本の PDF（2 頁目）', html)
+        self.assertIn("原本の PDF（推定 2 頁目）", html)  # 照合で見つからない逐語
+        self.assertIn(f'href="{pdf}" target="_blank" rel="noopener">原本の PDF</a>', html)  # 不在の抜き書きは頁を指さない
+        # Web の写し: 逐語のある抜き書きは断片つき、不在の抜き書きは断片なし
+        self.assertIn('href="https://acme.example/docs#:~:text=Say%20%22Show%2Dlabels%2C%20please%22."', html)
+        self.assertIn('href="https://acme.example/docs" ', html)
+        txt = (self.dir / "refs" / "_web" / "acme_docs.txt").resolve().as_uri()
+        self.assertIn(f'href="{txt}"', html)
+        self.assertIn("保存した写し（取得 2026-01-01）", html)
+        self.assertIn("<summary>書誌</summary>", html)
+        for args in (("review",), ("review", "--json"), ("review", "--source-checks", "--json")):
+            code, out = self.run_bridge(*args)
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("file:", out, args)
+            self.assertNotIn(":~:text=", out, args)
+
+    def test_text_fragment_points_long_verbatim_by_both_ends(self):
+        from cite_bridge.review import _text_fragment
+        words = [f"word{i}" for i in range(30)]
+        self.assertEqual(_text_fragment(" ".join(words)),
+                         ":~:text=" + "%20".join(words[:5]) + "," + "%20".join(words[-5:]))
+        self.assertEqual(_text_fragment("bold that"), ":~:text=bold%20that")
 
 
 def make_pdf(path):

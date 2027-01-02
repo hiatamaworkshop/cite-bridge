@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """人が確かめるための材料（md・JSON・承認の HTML）。"""
 from pathlib import Path
+from urllib.parse import quote as url_quote
 import datetime
 import re
 import sys
@@ -46,6 +47,65 @@ def template(name):
     return (TEMPLATE_DIR / name).read_text(encoding="utf-8")
 
 
+def _pdf_of(key, bib, src):
+    """抽出テキスト src の元の PDF。無ければ None。src が無いときは、書誌の PDF が一つならそれ。"""
+    names = bib.get(key, {}).get("pdfs", [])
+    pdf = None
+    for name in names:
+        if (len(names) == 1) if src is None else find_file(cfg.TXT_DIR, Path(name).stem + ".txt") == src.path:
+            pdf = find_file(cfg.PDF_DIR, name)
+    if pdf is None and (cfg.WEB_DIR / f"{key}.pdf").exists():
+        pdf = cfg.WEB_DIR / f"{key}.pdf"
+    return pdf if pdf is not None and pdf.exists() else None
+
+
+def _text_fragment(verbatim):
+    """Web のページで逐語の箇所へ移る URL の断片（text fragment）。長い逐語は、始めと終わりの語で範囲を指す。"""
+    words = verbatim.split()
+    parts = [" ".join(words)]
+    if len(parts[0]) > 80 and len(words) > 10:
+        parts = [" ".join(words[:5]), " ".join(words[-5:])]
+    # - , & は断片の書き方の区切りなので、文字として書くときは符号にする
+    return ":~:text=" + ",".join(url_quote(p, safe="").replace("-", "%2D") for p in parts)
+
+
+def source_linker():
+    """承認の HTML の根拠に添える、原本へのリンクを作る関数を返す（C97）。
+
+    返す関数は、根拠の辞書から (書誌の一件の文, [(表示, URL), …]) を返す。HTML にだけ出し、review の md と JSON には入れない。
+    file: の URL は、HTML を作った PC でだけ開く。保存した生の HTML は、開くとページの script が動くので指さない（写しのテキストを指す）。
+    """
+    bib = parse_bib()
+    cache = {}
+
+    def links(e):
+        key = e["id"].split("#")[0].split("（新 ")[0]
+        if key not in bib:
+            return "", []
+        _, src = _sources_for(key, bib, cache)
+        verbatim = "" if e.get("searched_terms") else e.get("verbatim", "")  # 不在の抜き書きは、指す箇所が無い
+        out = []
+        pdf = _pdf_of(key, bib, src)
+        if pdf is not None:
+            page, guess = None, ""
+            if src is not None and verbatim:
+                _, a, _ = locate(verbatim, src)
+                page = src.page_of(a) if a is not None else likely_page(verbatim, src)
+                guess = "" if a is not None else "推定 "
+            out.append((f"原本の PDF（{guess}{page} 頁目）" if page else "原本の PDF",
+                        pdf.resolve().as_uri() + (f"#page={page}" if page else "")))
+        if src is not None and src.kind == "snapshot":
+            url = src.head.get("url", "").strip()
+            if url.startswith(("https://", "http://")):
+                if verbatim and src.head.get("type") == "html":
+                    url += ("" if "#" in url else "#") + _text_fragment(verbatim)
+                out.append(("今の Web ページ", url))
+            out.append((f"保存した写し（取得 {src.head.get('retrieved', '不明')}）", src.path.resolve().as_uri()))
+        return bib[key]["entry"], out
+
+    return links
+
+
 def _page_image(key, bib, src, quote, outdir):
     """根拠の逐語がある頁を PNG にする。PDF が無ければ None。
 
@@ -55,13 +115,8 @@ def _page_image(key, bib, src, quote, outdir):
     page = src.page_of(a) if a is not None else likely_page(quote, src)
     if page is None:
         return None
-    pdf = None
-    for name in bib[key]["pdfs"]:
-        if find_file(cfg.TXT_DIR, Path(name).stem + ".txt") == src.path:
-            pdf = find_file(cfg.PDF_DIR, name)
-    if pdf is None and (cfg.WEB_DIR / f"{key}.pdf").exists():
-        pdf = cfg.WEB_DIR / f"{key}.pdf"
-    if pdf is None or not pdf.exists():
+    pdf = _pdf_of(key, bib, src)
+    if pdf is None:
         return None
     import pymupdf
     with pymupdf.open(pdf) as doc:
@@ -490,8 +545,10 @@ def review_md(data):
     return "\n".join(out) + "\n"
 
 
-def review_page(data):
+def review_page(data, links=None):
     """承認の HTML（単体で開ける一枚）。表示と判断の入力だけで、書き込まない。判断はファイルに書き出し、apply で書き込む。
+
+    links は source_linker() の関数。渡されれば、根拠に原本へのリンクと書誌の一件の文を添える。
 
     件数が増える前提で、一件を詰めて描く。逐語を AI の候補より先に置く順は md の review と同じである。
     """
@@ -527,6 +584,12 @@ def review_page(data):
         h.append(f'<div class="ev"><p class="evh">{label} {i} <b>{eid}</b> <span class="mut">'
                  f'{E(e["location"] or ("所在は無い" if e.get("searched_terms") else "所在を導けない"))}・{E(e["match"])}・{E(e["grade"])}'
                  + (f'・他に {E("・".join(others))} の根拠' if others else "") + "</span></p>")
+        entry, found = links(e) if links else ("", [])
+        if entry or found:
+            h.append('<p class="sm">'
+                     + "　".join(f'<a href="{E(u)}" target="_blank" rel="noopener">{E(t)}</a>' for t, u in found)
+                     + (f'<details class="inline"><summary>書誌</summary><span class="para">{E(entry)}</span></details>' if entry else "")
+                     + "</p>")
         if nontext(e):
             h.append(f'<p class="hc sm">根拠の種類：{E(e["evidence_kind"])}（文でない根拠。原本の{E(e["evidence_kind"])}を見て確かめる）</p>')
         if e.get("alternate_location"):
@@ -744,7 +807,7 @@ def cmd_review(args):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             data = review_data(args.cids, args.images or tmp, include_done=True)
-            doc = review_page(data)
+            doc = review_page(data, source_linker())
         out = args.out or "review.html"
         Path(out).write_text(doc, encoding="utf-8", newline="\n")
         print(f"ok review: {out}（主張の引用 {sum(1 for c in data['citations'] if c['kind'] == '主張')} 件）")
